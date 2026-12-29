@@ -7,6 +7,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.content.ContextCompat
+import com.chatify.accessible.data.AppConfig
 import com.chatify.accessible.data.CallSignal
 import com.chatify.accessible.data.FirebaseKeys
 import com.chatify.accessible.data.FirebaseRtdbClient
@@ -27,6 +28,7 @@ class MessengerNotificationService : Service() {
 
     private var callWatchJob: Job? = null
     private var messageWatchJob: Job? = null
+    private var updateWatchJob: Job? = null
     private val lastSeenPrivateTs = mutableMapOf<String, Long>()
     private var lastSeenPublicTs = 0L
     private var lastRingingRoomId = ""
@@ -84,6 +86,7 @@ class MessengerNotificationService : Service() {
         if (username.isNotBlank()) {
             startWatchers(username)
         }
+        startUpdateWatcher()
         return START_STICKY
     }
 
@@ -91,6 +94,7 @@ class MessengerNotificationService : Service() {
         if (callWatchJob?.isActive == true && messageWatchJob?.isActive == true) return
         callWatchJob?.cancel()
         messageWatchJob?.cancel()
+        updateWatchJob?.cancel()
 
         val myKey = FirebaseKeys.cleanKey(username)
 
@@ -191,6 +195,27 @@ class MessengerNotificationService : Service() {
             lastSeenPublicTs = firebase.fetchLatestPublicMessage()?.timestamp ?: nowSec
         } else {
             lastSeenPublicTs = nowSec
+        }
+    }
+
+    private fun startUpdateWatcher() {
+        updateWatchJob?.cancel()
+        updateWatchJob = serviceScope.launch {
+            firebase.observeChanges("data/android_version").collect {
+                val manifest = firebase.fetchAndroidVersionManifest() ?: return@collect
+                if (manifest.versionCode > AppConfig.APP_VERSION_CODE &&
+                    manifest.versionCode > prefs.lastNotifiedUpdateCode
+                ) {
+                    prefs.lastNotifiedUpdateCode = manifest.versionCode
+                    NotificationHelper.showUpdateNotification(
+                        context = applicationContext,
+                        version = manifest.version.ifBlank { manifest.versionCode.toString() },
+                        changelog = manifest.changelog,
+                        playSound = prefs.notifySoundEnabled,
+                        vibrate = prefs.notifyVibrateEnabled
+                    )
+                }
+            }
         }
     }
 

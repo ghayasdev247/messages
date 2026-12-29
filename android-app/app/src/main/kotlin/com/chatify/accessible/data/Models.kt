@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 
 object AppConfig {
     const val APP_NAME = "Accessible Messenger"
-    const val APP_VERSION = "4.4.1"
-    const val APP_VERSION_CODE = 93
+    const val APP_VERSION = "4.5.0"
+    const val APP_VERSION_CODE = 95
     const val GHOST_ADMIN_USER = "ghost_admin"
     // Salted SHA-256 hash of admin credential (avoids storing plaintext password in APK source)
     const val GHOST_ADMIN_SALT = "am_v4_sec_salt_"
@@ -119,7 +119,8 @@ data class ChatMessage(
     val duration: Int = 0,
     @SerialName("size_kb") val sizeKb: Double = 0.0,
     val time: String = "",
-    val timestamp: Long = 0L
+    val timestamp: Long = 0L,
+    val reaction: String = ""
 )
 
 @Serializable
@@ -194,7 +195,8 @@ data class InboxEntry(
     val isVoice: Boolean = false,
     val duration: Int = 0,
     val time: String = "",
-    val timestamp: Long = 0L
+    val timestamp: Long = 0L,
+    val reaction: String = ""
 )
 
 enum class MainTab(val label: String, val contentDescription: String) {

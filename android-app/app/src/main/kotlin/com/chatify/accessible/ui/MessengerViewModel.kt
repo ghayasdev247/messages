@@ -535,6 +535,38 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun deleteMessage(targetPath: String, message: ChatMessage) {
+        if (message.id.isBlank()) {
+            announceOnMain("Cannot delete this message yet. Refresh and try again.")
+            return
+        }
+        when {
+            targetPath == "data/public_feed" -> _uiState.update { it.copy(publicMessages = it.publicMessages.filterNot { m -> m.id == message.id }) }
+            targetPath.startsWith("data/chats/") -> _uiState.update { it.copy(privateMessages = it.privateMessages.filterNot { m -> m.id == message.id }) }
+            else -> _uiState.update { it.copy(groupMessages = it.groupMessages.filterNot { m -> m.id == message.id }) }
+        }
+        viewModelScope.launch {
+            val ok = firebase.deleteMessage(targetPath, message.id)
+            announceOnMain(if (ok) "Message deleted." else "Failed to delete message.")
+        }
+    }
+
+    fun reactToMessage(targetPath: String, message: ChatMessage, reaction: String) {
+        if (message.id.isBlank()) return
+        val updater: (List<ChatMessage>) -> List<ChatMessage> = { list ->
+            list.map { if (it.id == message.id) it.copy(reaction = reaction) else it }
+        }
+        when {
+            targetPath == "data/public_feed" -> _uiState.update { it.copy(publicMessages = updater(it.publicMessages)) }
+            targetPath.startsWith("data/chats/") -> _uiState.update { it.copy(privateMessages = updater(it.privateMessages)) }
+            else -> _uiState.update { it.copy(groupMessages = updater(it.groupMessages)) }
+        }
+        viewModelScope.launch {
+            firebase.reactToMessage(targetPath, message.id, reaction)
+            announceOnMain("Reacted with $reaction.")
+        }
+    }
+
     fun startVoiceRecording() {
         val error = voiceManager.startRecording()
         if (error == null) {

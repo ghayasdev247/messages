@@ -98,6 +98,10 @@ class MainActivity : ComponentActivity() {
             viewModel.openPrivateChat(openPeer)
             return
         }
+        if (intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_UPDATE, false)) {
+            viewModel.checkForUpdates()
+            return
+        }
         if (intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_PUBLIC, false)) {
             viewModel.selectTab(MainTab.PUBLIC)
         }
@@ -191,6 +195,7 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                 title = peer,
                 subtitle = "Private Chat",
                 currentUsername = state.currentUsername,
+                isAdminMode = state.isAdminMode,
                 messages = state.privateMessages,
                 isRecording = isRecording,
                 playbackState = playbackState,
@@ -207,7 +212,9 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                 onCancelRecording = viewModel::cancelVoiceRecording,
                 onTogglePlayVoice = { msg -> viewModel.voiceManager.togglePlayBase64(msg.id, msg.audio) },
                 onSeekVoice = viewModel.voiceManager::seekTo,
-                onJumpVoice = viewModel.voiceManager::jumpBy
+                onJumpVoice = viewModel.voiceManager::jumpBy,
+                onReactMessage = { msg, emoji -> viewModel.reactToMessage(FirebaseKeys.chatPath(state.currentUsername, peer), msg, emoji) },
+                onDeleteMessage = { msg -> viewModel.deleteMessage(FirebaseKeys.chatPath(state.currentUsername, peer), msg) }
             )
         }
         state.activeGroup != null -> {
@@ -216,6 +223,7 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                 title = group.name,
                 subtitle = group.description.ifBlank { "Community Group" },
                 currentUsername = state.currentUsername,
+                isAdminMode = state.isAdminMode,
                 messages = state.groupMessages,
                 isRecording = isRecording,
                 playbackState = playbackState,
@@ -231,7 +239,9 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                 onCancelRecording = viewModel::cancelVoiceRecording,
                 onTogglePlayVoice = { msg -> viewModel.voiceManager.togglePlayBase64(msg.id, msg.audio) },
                 onSeekVoice = viewModel.voiceManager::seekTo,
-                onJumpVoice = viewModel.voiceManager::jumpBy
+                onJumpVoice = viewModel.voiceManager::jumpBy,
+                onReactMessage = { msg, emoji -> viewModel.reactToMessage(FirebaseKeys.groupMessagesPath(group.id), msg, emoji) },
+                onDeleteMessage = { msg -> viewModel.deleteMessage(FirebaseKeys.groupMessagesPath(group.id), msg) }
             )
         }
         else -> {
@@ -259,6 +269,8 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                 onTogglePlayVoice = { msg -> viewModel.voiceManager.togglePlayBase64(msg.id, msg.audio) },
                 onSeekVoice = viewModel.voiceManager::seekTo,
                 onJumpVoice = viewModel.voiceManager::jumpBy,
+                onReactPublicMessage = { msg, emoji -> viewModel.reactToMessage("data/public_feed", msg, emoji) },
+                onDeletePublicMessage = { msg -> viewModel.deleteMessage("data/public_feed", msg) },
                 onOpenInfoPage = viewModel::openInfoPage,
                 onOpenFeedback = { viewModel.setShowFeedbackDialog(true) },
                 onOpenDiagnostics = viewModel::openDiagnostics,

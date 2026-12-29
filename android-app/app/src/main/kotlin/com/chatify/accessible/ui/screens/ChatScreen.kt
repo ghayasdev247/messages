@@ -1,5 +1,10 @@
 package com.chatify.accessible.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,13 +27,16 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -43,7 +51,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,6 +68,7 @@ fun ChatScreen(
     title: String,
     subtitle: String? = null,
     currentUsername: String,
+    isAdminMode: Boolean = false,
     messages: List<ChatMessage>,
     isRecording: Boolean,
     playbackState: PlaybackState,
@@ -69,7 +81,9 @@ fun ChatScreen(
     onCancelRecording: () -> Unit,
     onTogglePlayVoice: (ChatMessage) -> Unit,
     onSeekVoice: (Int) -> Unit,
-    onJumpVoice: (Int) -> Unit
+    onJumpVoice: (Int) -> Unit,
+    onReactMessage: (ChatMessage, String) -> Unit = { _, _ -> },
+    onDeleteMessage: (ChatMessage) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size) {
@@ -123,6 +137,7 @@ fun ChatScreen(
         ) {
             MessageListAndComposer(
                 currentUsername = currentUsername,
+                isAdminMode = isAdminMode,
                 messages = messages,
                 isRecording = isRecording,
                 playbackState = playbackState,
@@ -134,6 +149,8 @@ fun ChatScreen(
                 onTogglePlayVoice = onTogglePlayVoice,
                 onSeekVoice = onSeekVoice,
                 onJumpVoice = onJumpVoice,
+                onReactMessage = onReactMessage,
+                onDeleteMessage = onDeleteMessage,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -143,6 +160,7 @@ fun ChatScreen(
 @Composable
 fun MessageListAndComposer(
     currentUsername: String,
+    isAdminMode: Boolean = false,
     messages: List<ChatMessage>,
     isRecording: Boolean,
     playbackState: PlaybackState,
@@ -154,9 +172,13 @@ fun MessageListAndComposer(
     onTogglePlayVoice: (ChatMessage) -> Unit,
     onSeekVoice: (Int) -> Unit,
     onJumpVoice: (Int) -> Unit,
+    onReactMessage: (ChatMessage, String) -> Unit = { _, _ -> },
+    onDeleteMessage: (ChatMessage) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var draft by remember { mutableStateOf("") }
+    var selectedMessage by remember { mutableStateOf<ChatMessage?>(null) }
 
     Column(modifier = modifier.fillMaxSize()) {
         if (messages.isEmpty()) {
@@ -191,7 +213,8 @@ fun MessageListAndComposer(
                         playbackState = playbackState,
                         onTogglePlay = { onTogglePlayVoice(msg) },
                         onSeek = onSeekVoice,
-                        onJump = onJumpVoice
+                        onJump = onJumpVoice,
+                        onOpenOptions = { selectedMessage = msg }
                     )
                 }
             }
@@ -266,8 +289,48 @@ fun MessageListAndComposer(
             }
         }
     }
+
+    selectedMessage?.let { msg ->
+        val isOwner = msg.sender.equals(currentUsername, ignoreCase = true)
+        MessageOptionsDialog(
+            message = msg,
+            canDelete = isOwner || isAdminMode,
+            onCopy = {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val textToCopy = if (msg.isVoice) "Voice Note (${msg.duration}s) from ${msg.sender}" else msg.text
+                cm.setPrimaryClip(ClipData.newPlainText("Message", textToCopy))
+                AccessibilityUtils.announce(context, "Message copied.")
+                selectedMessage = null
+            },
+            onSpeak = {
+                val spoken = if (msg.isVoice) {
+                    "${msg.sender} sent a voice note, ${msg.duration} seconds, at ${msg.time}"
+                } else {
+                    "${msg.sender} said: ${msg.text}, at ${msg.time}"
+                }
+                AccessibilityUtils.announce(context, spoken, showToast = false)
+                selectedMessage = null
+            },
+            onReply = {
+                val preview = if (msg.isVoice) "[Voice Note]" else msg.text.take(40)
+                draft = "@${msg.sender} (\"$preview\"): "
+                AccessibilityUtils.announce(context, "Replying to ${msg.sender}. Type your message.")
+                selectedMessage = null
+            },
+            onReact = { emoji ->
+                onReactMessage(msg, emoji)
+                selectedMessage = null
+            },
+            onDelete = {
+                onDeleteMessage(msg)
+                selectedMessage = null
+            },
+            onDismiss = { selectedMessage = null }
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageBubble(
     message: ChatMessage,
@@ -275,7 +338,8 @@ private fun MessageBubble(
     playbackState: PlaybackState,
     onTogglePlay: () -> Unit,
     onSeek: (Int) -> Unit,
-    onJump: (Int) -> Unit
+    onJump: (Int) -> Unit,
+    onOpenOptions: () -> Unit
 ) {
     val alignment = if (isMe) Alignment.End else Alignment.Start
     val containerColor = if (isMe) {
@@ -296,7 +360,23 @@ private fun MessageBubble(
     ) {
         Card(
             colors = CardDefaults.cardColors(containerColor = containerColor),
-            modifier = Modifier.fillMaxWidth(0.88f)
+            modifier = Modifier
+                .fillMaxWidth(0.88f)
+                .combinedClickable(
+                    onClick = {
+                        if (message.isVoice && message.audio.isNotBlank()) onTogglePlay() else onOpenOptions()
+                    },
+                    onLongClick = onOpenOptions,
+                    onLongClickLabel = "Message options"
+                )
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction("Message options") {
+                            onOpenOptions()
+                            true
+                        }
+                    )
+                }
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Row(
@@ -382,7 +462,75 @@ private fun MessageBubble(
                         color = textColor
                     )
                 }
+
+                if (message.reaction.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Reaction: ${message.reaction}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun MessageOptionsDialog(
+    message: ChatMessage,
+    canDelete: Boolean,
+    onCopy: () -> Unit,
+    onSpeak: () -> Unit,
+    onReply: () -> Unit,
+    onReact: (String) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val reactions = listOf("👍", "❤️", "😂", "🙏")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Message Options") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (message.isVoice) "Voice Note (${message.duration}s)" else message.text.take(80),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    reactions.forEach { emoji ->
+                        TextButton(
+                            onClick = { onReact(emoji) },
+                            modifier = Modifier.semantics { contentDescription = "React with $emoji" }
+                        ) {
+                            Text(emoji, style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+                HorizontalDivider()
+                OutlinedButton(onClick = onReply, modifier = Modifier.fillMaxWidth()) {
+                    Text("Reply")
+                }
+                OutlinedButton(onClick = onCopy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Copy Text")
+                }
+                OutlinedButton(onClick = onSpeak, modifier = Modifier.fillMaxWidth()) {
+                    Text("Read Aloud")
+                }
+                if (canDelete) {
+                    OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+                        Text("Delete Message", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
 }

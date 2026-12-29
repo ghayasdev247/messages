@@ -20,9 +20,11 @@ object NotificationHelper {
 
     const val ID_SERVICE = 1001
     const val ID_INCOMING_CALL = 2001
+    const val ID_APP_UPDATE = 3001
 
     const val EXTRA_OPEN_PEER = "extra_open_peer"
     const val EXTRA_OPEN_PUBLIC = "extra_open_public"
+    const val EXTRA_OPEN_UPDATE = "extra_open_update"
     const val EXTRA_CALL_ACTION = "extra_call_action"
     const val EXTRA_CALL_CALLER = "extra_call_caller"
     const val EXTRA_CALL_ROOM = "extra_call_room"
@@ -213,5 +215,46 @@ object NotificationHelper {
     fun cancelIncomingCallNotification(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.cancel(ID_INCOMING_CALL)
+    }
+
+    fun showUpdateNotification(
+        context: Context,
+        version: String,
+        changelog: String,
+        playSound: Boolean,
+        vibrate: Boolean
+    ) {
+        ensureChannels(context)
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_UPDATE, true)
+        }
+        val pi = PendingIntent.getActivity(
+            context,
+            ID_APP_UPDATE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val body = changelog.ifBlank { "Tap to download and install the latest version." }
+        val builder = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Update Available: v$version")
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+
+        if (!playSound) {
+            builder.setSilent(true)
+        }
+        if (vibrate && playSound) {
+            builder.setVibrate(longArrayOf(0L, 180L, 100L, 180L))
+        }
+
+        nm.notify(ID_APP_UPDATE, builder.build())
     }
 }

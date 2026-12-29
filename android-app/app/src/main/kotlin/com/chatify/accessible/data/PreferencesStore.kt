@@ -31,6 +31,10 @@ class PreferencesStore(context: Context) {
         get() = prefs.getBoolean(KEY_NOTIFY_PUBLIC, false)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFY_PUBLIC, value).apply()
 
+    var lastNotifiedUpdateCode: Int
+        get() = prefs.getInt(KEY_LAST_UPDATE_CODE, 0)
+        set(value) = prefs.edit().putInt(KEY_LAST_UPDATE_CODE, value).apply()
+
     fun saveCredentials(username: String, password: String, remember: Boolean) {
         if (remember) {
             prefs.edit()
@@ -71,5 +75,6 @@ class PreferencesStore(context: Context) {
         private const val KEY_NOTIFY_SOUND = "notify_sound"
         private const val KEY_NOTIFY_VIBRATE = "notify_vibrate"
         private const val KEY_NOTIFY_PUBLIC = "notify_public"
+        private const val KEY_LAST_UPDATE_CODE = "last_notified_update_code"
     }
 }

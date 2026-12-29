@@ -224,6 +224,16 @@ class FirebaseRtdbClient(
         return postRaw(path, body) != null
     }
 
+    suspend fun deleteMessage(path: String, messageId: String): Boolean {
+        if (messageId.isBlank()) return false
+        return delete("$path/$messageId")
+    }
+
+    suspend fun reactToMessage(path: String, messageId: String, reaction: String): Boolean {
+        if (messageId.isBlank()) return false
+        return putRaw("$path/$messageId/reaction", jsonString(reaction))
+    }
+
     suspend fun putInboxEntry(ownerUsername: String, peerUsername: String, entry: InboxEntry): Boolean {
         val ownerKey = FirebaseKeys.cleanKey(ownerUsername)
         val peerKey = FirebaseKeys.cleanKey(peerUsername)
@@ -470,7 +480,8 @@ class FirebaseRtdbClient(
                                 duration = elem.int("duration"),
                                 sizeKb = elem.double("size_kb"),
                                 time = time,
-                                timestamp = ts
+                                timestamp = ts,
+                                reaction = elem.str("reaction")
                             )
                         )
                     }

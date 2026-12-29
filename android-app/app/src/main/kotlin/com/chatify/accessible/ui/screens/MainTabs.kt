@@ -84,6 +84,8 @@ fun MainTabsScreen(
     onTogglePlayVoice: (ChatMessage) -> Unit,
     onSeekVoice: (Int) -> Unit,
     onJumpVoice: (Int) -> Unit,
+    onReactPublicMessage: (ChatMessage, String) -> Unit,
+    onDeletePublicMessage: (ChatMessage) -> Unit,
     onOpenInfoPage: (InfoPage) -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenDiagnostics: () -> Unit,
@@ -167,6 +169,7 @@ fun MainTabsScreen(
                 MainTab.LOUNGE -> LoungeTabContent(state.groups, onOpenGroup, onOpenCreateGroup)
                 MainTab.PUBLIC -> MessageListAndComposer(
                     currentUsername = state.currentUsername,
+                    isAdminMode = state.isAdminMode,
                     messages = state.publicMessages,
                     isRecording = isRecording,
                     playbackState = playbackState,
@@ -176,7 +179,9 @@ fun MainTabsScreen(
                     onCancelRecording = onCancelRecording,
                     onTogglePlayVoice = onTogglePlayVoice,
                     onSeekVoice = onSeekVoice,
-                    onJumpVoice = onJumpVoice
+                    onJumpVoice = onJumpVoice,
+                    onReactMessage = onReactPublicMessage,
+                    onDeleteMessage = onDeletePublicMessage
                 )
                 MainTab.USERS -> UsersDirectoryTabContent(state.directoryUsers, onOpenPrivateChat)
                 MainTab.YOU -> YouTabContent(

@@ -52,7 +52,13 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Security Hardening & Web Parity:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Real-Time Update Notifications:",
+            "• Added zero-data Firebase SSE listener on data/android_version for instant app update notifications.",
+            "• Tapping an update notification opens the in-app downloader directly (shown once per new version).",
+            "Version 4.4.2 (Build 94) — Message Options Menu:",
+            "• Added long-press Message Options dialog (and TalkBack/Jieshuo Custom Action) on all messages.",
+            "• Options include Reply, Copy Text, Read Aloud, Emoji Reactions (👍 ❤️ 😂 🙏), and Delete Message.",
+            "Version 4.4.0 (Build 92) — Security Hardening & Web Parity:",
             "• Removed plaintext admin password from Kotlin source (salted SHA-256 verification).",
             "• Added Firebase RTDB Security Rules template (firebase/database.rules.json) and SECURITY.md guide.",
             "• Universal Web Client v4.4.0 now fully interoperates with Kotlin WebRTC calls and inbox notifications.",
