@@ -52,7 +52,12 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — WhatsApp Chat UI & Voice Play Fix:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — WhatsApp Voice Button & Persistent Login:",
+            "• Voice button now supports Hold-to-Record, Release-to-Send, and Slide-Left-to-Cancel (plus accessible double-tap toggle).",
+            "• Login now persists permanently offline-first until you explicitly tap Log Out.",
+            "• Background notifications service auto-restarts after app swipe-away (onTaskRemoved) and device reboot (BootReceiver).",
+            "• Added Keep Alive in Background (Battery Optimization) button in the You tab.",
+            "Version 4.7.0 (Build 98) — WhatsApp Chat UI & Voice Play Fix:",
             "• Redesigned chat screens with WhatsApp-style bubbles, avatars, double ticks, wallpaper, and rounded pill composer.",
             "• Dynamic circular Mic / Send button switches automatically as you type.",
             "• Dedicated 48dp Play/Pause button on every voice note (including legacy audio_id vault notes).",

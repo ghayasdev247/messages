@@ -130,8 +130,20 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
         NotificationHelper.ensureChannels(appContext)
-        if (prefs.rememberMe && prefs.savedUsername.isNotBlank()) {
-            login(prefs.savedUsername, prefs.savedPassword, rememberMe = true, isRegister = false, autoLogin = true)
+        // Instant offline-first session restore: stay logged in until user explicitly logs out
+        val savedUser = prefs.savedUsername
+        if (savedUser.isNotBlank() && (prefs.isSessionActive || prefs.rememberMe)) {
+            val isAdmin = savedUser.equals(AppConfig.GHOST_ADMIN_USER, ignoreCase = true)
+            _uiState.update {
+                it.copy(
+                    isLoggedIn = true,
+                    currentUsername = savedUser,
+                    isAdminMode = isAdmin,
+                    selectedTab = MainTab.HOME
+                )
+            }
+            startBackgroundSync(savedUser)
+            if (isAdmin) refreshAdminDashboard()
         }
     }
 
@@ -218,7 +230,8 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
             val resolvedName = if (isGhostAdmin) AppConfig.GHOST_ADMIN_USER else {
                 existing?.name?.ifBlank { cleanUser } ?: cleanUser
             }
-            prefs.saveCredentials(resolvedName, cleanPass, rememberMe)
+            prefs.saveCredentials(resolvedName, cleanPass, remember = true)
+            prefs.isSessionActive = true
             _uiState.update {
                 it.copy(
                     isLoggedIn = true,
@@ -1196,6 +1209,7 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
         stopBackgroundSync()
         webRtcManager.endCall(clearRemote = false, notifyUser = false)
         voiceManager.stopPlayback()
+        prefs.isSessionActive = false
         if (forgetCredentials) {
             prefs.clearCredentials()
         }

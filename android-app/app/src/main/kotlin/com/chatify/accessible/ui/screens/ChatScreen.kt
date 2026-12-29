@@ -6,7 +6,9 @@ import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -341,6 +343,10 @@ fun MessageListAndComposer(
             }
         } else {
             val hasText = draft.isNotBlank()
+            var isHoldingMic by remember { mutableStateOf(false) }
+            var holdCancelTriggered by remember { mutableStateOf(false) }
+            var dragOffsetX by remember { mutableStateOf(0f) }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -361,27 +367,36 @@ fun MessageListAndComposer(
                             .padding(horizontal = 18.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        if (draft.isEmpty()) {
+                        if (isHoldingMic) {
                             Text(
-                                text = "Message",
-                                color = if (isDark) WaMetaDark else WaMetaLight,
-                                fontSize = 16.sp
+                                text = if (holdCancelTriggered) "Release to cancel" else "Recording... Slide left to cancel",
+                                color = if (holdCancelTriggered) Color(0xFFE53935) else WaAccentGreen,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                        } else {
+                            if (draft.isEmpty()) {
+                                Text(
+                                    text = "Message",
+                                    color = if (isDark) WaMetaDark else WaMetaLight,
+                                    fontSize = 16.sp
+                                )
+                            }
+                            BasicTextField(
+                                value = draft,
+                                onValueChange = { draft = it },
+                                textStyle = TextStyle(
+                                    color = if (isDark) Color(0xFFE9EDEF) else Color(0xFF111B21),
+                                    fontSize = 16.sp
+                                ),
+                                cursorBrush = SolidColor(WaAccentGreen),
+                                singleLine = false,
+                                maxLines = 3,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { contentDescription = "Message input field" }
                             )
                         }
-                        BasicTextField(
-                            value = draft,
-                            onValueChange = { draft = it },
-                            textStyle = TextStyle(
-                                color = if (isDark) Color(0xFFE9EDEF) else Color(0xFF111B21),
-                                fontSize = 16.sp
-                            ),
-                            cursorBrush = SolidColor(WaAccentGreen),
-                            singleLine = false,
-                            maxLines = 3,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics { contentDescription = "Message input field" }
-                        )
                     }
                 }
                 Spacer(modifier = Modifier.width(8.dp))
@@ -391,17 +406,58 @@ fun MessageListAndComposer(
                             onSendText(draft)
                             draft = ""
                         } else {
+                            // Accessible tap / TalkBack double-tap starts recording
                             onStartRecording()
                         }
                     },
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = WaAccentGreen,
+                        containerColor = if (holdCancelTriggered) Color(0xFFE53935) else WaAccentGreen,
                         contentColor = Color.White
                     ),
                     modifier = Modifier
                         .size(52.dp)
+                        .pointerInput(hasText) {
+                            if (!hasText) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        isHoldingMic = true
+                                        holdCancelTriggered = false
+                                        dragOffsetX = 0f
+                                        onStartRecording()
+                                    },
+                                    onDrag = { _, dragAmount ->
+                                        dragOffsetX += dragAmount.x
+                                        if (dragOffsetX < -100f && !holdCancelTriggered) {
+                                            holdCancelTriggered = true
+                                            AccessibilityUtils.announce(context, "Release to cancel recording.")
+                                        } else if (dragOffsetX >= -60f && holdCancelTriggered) {
+                                            holdCancelTriggered = false
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        if (isHoldingMic) {
+                                            isHoldingMic = false
+                                            holdCancelTriggered = false
+                                            onCancelRecording()
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        if (isHoldingMic) {
+                                            val cancel = holdCancelTriggered
+                                            isHoldingMic = false
+                                            holdCancelTriggered = false
+                                            if (cancel) onCancelRecording() else onStopAndSendRecording()
+                                        }
+                                    }
+                                )
+                            }
+                        }
                         .semantics {
-                            contentDescription = if (hasText) "Send message" else "Record voice note"
+                            contentDescription = if (hasText) {
+                                "Send message"
+                            } else {
+                                "Voice message button. Double tap to start recording, or hold to record and slide left to cancel."
+                            }
                         }
                 ) {
                     Icon(

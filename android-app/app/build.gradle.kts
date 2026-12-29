@@ -12,8 +12,8 @@ android {
     applicationId = "com.chatify.accessible"
     minSdk = 24
     targetSdk = 36
-    versionCode = 98
-    versionName = "4.7.0"
+    versionCode = 99
+    versionName = "4.8.0"
   }
 
   buildTypes {

@@ -1,6 +1,11 @@
 package com.chatify.accessible.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -691,6 +696,27 @@ private fun YouTabContent(
                     .height(54.dp)
             ) {
                 Text("Server Speed & Diagnostics")
+            }
+        }
+        item {
+            val ctx = LocalContext.current
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            val intent = Intent(
+                                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:${ctx.packageName}")
+                            )
+                            ctx.startActivity(intent)
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+            ) {
+                Text("Keep Alive in Background (Battery)")
             }
         }
         item {

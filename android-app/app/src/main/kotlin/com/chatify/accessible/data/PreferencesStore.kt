@@ -16,8 +16,12 @@ class PreferencesStore(context: Context) {
         set(value) = prefs.edit().putString(KEY_PASSWORD, value).apply()
 
     var rememberMe: Boolean
-        get() = prefs.getBoolean(KEY_REMEMBER, false)
+        get() = prefs.getBoolean(KEY_REMEMBER, true)
         set(value) = prefs.edit().putBoolean(KEY_REMEMBER, value).apply()
+
+    var isSessionActive: Boolean
+        get() = prefs.getBoolean(KEY_SESSION_ACTIVE, false)
+        set(value) = prefs.edit().putBoolean(KEY_SESSION_ACTIVE, value).apply()
 
     var notifySoundEnabled: Boolean
         get() = prefs.getBoolean(KEY_NOTIFY_SOUND, true)
@@ -41,6 +45,7 @@ class PreferencesStore(context: Context) {
                 .putString(KEY_USERNAME, username)
                 .putString(KEY_PASSWORD, password)
                 .putBoolean(KEY_REMEMBER, true)
+                .putBoolean(KEY_SESSION_ACTIVE, true)
                 .apply()
         } else {
             clearCredentials()
@@ -52,6 +57,7 @@ class PreferencesStore(context: Context) {
             .remove(KEY_USERNAME)
             .remove(KEY_PASSWORD)
             .putBoolean(KEY_REMEMBER, false)
+            .putBoolean(KEY_SESSION_ACTIVE, false)
             .apply()
     }
 
@@ -76,5 +82,6 @@ class PreferencesStore(context: Context) {
         private const val KEY_NOTIFY_VIBRATE = "notify_vibrate"
         private const val KEY_NOTIFY_PUBLIC = "notify_public"
         private const val KEY_LAST_UPDATE_CODE = "last_notified_update_code"
+        private const val KEY_SESSION_ACTIVE = "is_session_active"
     }
 }

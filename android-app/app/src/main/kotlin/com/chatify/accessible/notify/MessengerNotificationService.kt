@@ -1,11 +1,14 @@
 package com.chatify.accessible.notify
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.chatify.accessible.data.AppConfig
 import com.chatify.accessible.data.CallSignal
@@ -220,6 +223,26 @@ class MessengerNotificationService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        val user = prefs.savedUsername
+        if (user.isNotBlank() && (prefs.isSessionActive || prefs.rememberMe)) {
+            runCatching {
+                val restartIntent = Intent(applicationContext, MessengerNotificationService::class.java).apply {
+                    putExtra(EXTRA_USERNAME, user)
+                }
+                val pi = PendingIntent.getService(
+                    applicationContext,
+                    9001,
+                    restartIntent,
+                    PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 1500L, pi)
+            }
+        }
+    }
 
     override fun onDestroy() {
         CallRingtonePlayer.stop()
