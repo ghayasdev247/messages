@@ -1,11 +1,13 @@
 package com.chatify.accessible
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -145,6 +147,9 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
 
     // Active WebRTC Call takes full screen
     if (callState.phase != CallPhase.IDLE && callState.phase != CallPhase.ENDED) {
+        BackHandler {
+            (context as? Activity)?.moveTaskToBack(true)
+        }
         ActiveCallScreen(
             state = callState,
             onToggleMute = viewModel.webRtcManager::toggleMute,
@@ -164,6 +169,22 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
             onLogin = { u, p, remember, isReg -> viewModel.login(u, p, remember, isReg) }
         )
         return
+    }
+
+    BackHandler {
+        when {
+            state.showFeedbackDialog -> viewModel.setShowFeedbackDialog(false)
+            state.showDiagnosticsDialog -> viewModel.dismissDiagnostics()
+            state.showNewChatPicker -> viewModel.setShowNewChatPicker(false)
+            state.showCreateGroupDialog -> viewModel.setShowCreateGroupDialog(false)
+            state.updateManifest != null && !state.isDownloadingUpdate -> viewModel.dismissUpdateDialog()
+            state.showAdminPanel -> viewModel.closeAdminPanel()
+            state.activeInfoPage != null -> viewModel.closeInfoPage()
+            state.activePrivatePeer != null -> viewModel.closePrivateChat()
+            state.activeGroup != null -> viewModel.closeGroupChat()
+            state.selectedTab != MainTab.HOME -> viewModel.selectTab(MainTab.HOME)
+            else -> (context as? Activity)?.moveTaskToBack(true)
+        }
     }
 
     when {

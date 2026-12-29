@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 
 object AppConfig {
     const val APP_NAME = "Accessible Messenger"
-    const val APP_VERSION = "4.9.2"
-    const val APP_VERSION_CODE = 104
+    const val APP_VERSION = "4.9.3"
+    const val APP_VERSION_CODE = 105
     const val GHOST_ADMIN_USER = "ghost_admin"
     // Salted SHA-256 hash of admin credential (avoids storing plaintext password in APK source)
     const val GHOST_ADMIN_SALT = "am_v4_sec_salt_"

@@ -8,6 +8,7 @@ import com.chatify.accessible.data.FirebaseRtdbClient
 import com.chatify.accessible.data.WebRtcCandidate
 import com.chatify.accessible.data.WebRtcSdp
 import com.chatify.accessible.data.WebRtcSignalEnvelope
+import com.chatify.accessible.notify.ActiveCallService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -143,6 +144,11 @@ class WebRtcCallManager(
             @Suppress("DEPRECATION")
             audioManager.isSpeakerphoneOn = false
         }
+        ActiveCallService.start(
+            context = context,
+            peerName = peerName,
+            statusText = if (isCaller) "Calling $peerName..." else "Connecting to $peerName..."
+        )
 
         try {
             ensureFactory()
@@ -193,6 +199,7 @@ class WebRtcCallManager(
                                 phase = CallPhase.CONNECTED,
                                 statusText = "Connected with $peerName"
                             )
+                            ActiveCallService.update(context, peerName, "Connected")
                             startDurationTimer()
                             onAnnounce("Call connected with $peerName.")
                         }
@@ -474,6 +481,11 @@ class WebRtcCallManager(
             @Suppress("DEPRECATION")
             audioManager.isSpeakerphoneOn = true
         }
+        ActiveCallService.start(
+            context = context,
+            peerName = groupName,
+            statusText = "Group call active"
+        )
 
         try {
             ensureFactory()
@@ -790,6 +802,8 @@ class WebRtcCallManager(
                 scope.launch { firebase.clearWebRtcRoom(roomId) }
             }
         }
+
+        ActiveCallService.stop(context)
 
         _callState.value = ActiveCallUiState(phase = CallPhase.IDLE)
         if (notifyUser) onAnnounce("Call ended.")

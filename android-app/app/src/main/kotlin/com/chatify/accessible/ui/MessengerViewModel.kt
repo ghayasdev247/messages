@@ -63,6 +63,7 @@ data class MessengerUiState(
     val activeInfoPage: InfoPage? = null,
     val incomingCall: CallSignal? = null,
     val updateManifest: VersionManifest? = null,
+    val isCheckingUpdate: Boolean = false,
     val isDownloadingUpdate: Boolean = false,
     val updateDownloadProgress: Int = 0,
     val updateDownloadError: String? = null,
@@ -897,22 +898,30 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun checkForUpdates() {
+        if (_uiState.value.isCheckingUpdate) return
+        _uiState.update { it.copy(isCheckingUpdate = true) }
         announceOnMain("Checking for updates...")
         viewModelScope.launch {
-            val manifest = firebase.fetchAndroidVersionManifest()
-            if (manifest != null && manifest.versionCode > AppConfig.APP_VERSION_CODE) {
-                _uiState.update {
-                    it.copy(
-                        updateManifest = manifest,
-                        isDownloadingUpdate = false,
-                        updateDownloadProgress = 0,
-                        updateDownloadError = null,
-                        downloadedApkPath = null
-                    )
+            try {
+                val manifest = firebase.fetchAndroidVersionManifest()
+                if (manifest != null && manifest.versionCode > AppConfig.APP_VERSION_CODE) {
+                    _uiState.update {
+                        it.copy(
+                            updateManifest = manifest,
+                            isDownloadingUpdate = false,
+                            updateDownloadProgress = 0,
+                            updateDownloadError = null,
+                            downloadedApkPath = null
+                        )
+                    }
+                    announceOnMain("Update available: Version ${manifest.version}.")
+                } else {
+                    announceOnMain("You are using the latest version (${AppConfig.APP_VERSION}).")
                 }
-                announceOnMain("Update available: Version ${manifest.version}.")
-            } else {
-                announceOnMain("You are using the latest version (${AppConfig.APP_VERSION}).")
+            } catch (e: Exception) {
+                announceOnMain("Could not check for updates: ${e.message ?: "network error"}")
+            } finally {
+                _uiState.update { it.copy(isCheckingUpdate = false) }
             }
         }
     }

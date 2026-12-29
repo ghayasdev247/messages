@@ -217,6 +217,7 @@ fun MainTabsScreen(
                     onOpenFeedback = onOpenFeedback,
                     onOpenDiagnostics = onOpenDiagnostics,
                     onOpenAdminPanel = onOpenAdminPanel,
+                    isCheckingUpdate = state.isCheckingUpdate,
                     onCheckUpdates = onCheckUpdates,
                     onLogout = onLogout
                 )
@@ -598,6 +599,7 @@ private fun YouTabContent(
     onOpenFeedback: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenAdminPanel: () -> Unit,
+    isCheckingUpdate: Boolean,
     onCheckUpdates: () -> Unit,
     onLogout: (Boolean) -> Unit
 ) {
@@ -737,11 +739,21 @@ private fun YouTabContent(
         item {
             OutlinedButton(
                 onClick = onCheckUpdates,
+                enabled = !isCheckingUpdate,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp)
+                    .semantics {
+                        contentDescription = if (isCheckingUpdate) {
+                            "Checking, button unavailable"
+                        } else {
+                            "Check for Updates"
+                        }
+                    }
             ) {
-                Text("Check for Updates")
+                Text(
+                    if (isCheckingUpdate) "Checking... (Button unavailable)" else "Check for Updates"
+                )
             }
         }
         item {

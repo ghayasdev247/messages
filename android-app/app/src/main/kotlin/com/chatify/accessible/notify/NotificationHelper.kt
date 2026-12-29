@@ -17,9 +17,11 @@ object NotificationHelper {
     const val CHANNEL_MESSAGES = "am_messages_v1"
     const val CHANNEL_CALLS = "am_calls_v1"
     const val CHANNEL_SERVICE = "am_service_v1"
+    const val CHANNEL_ACTIVE_CALL = "am_active_call_v1"
 
     const val ID_SERVICE = 1001
     const val ID_INCOMING_CALL = 2001
+    const val ID_ACTIVE_CALL = 2002
     const val ID_APP_UPDATE = 3001
 
     const val EXTRA_OPEN_PEER = "extra_open_peer"
@@ -73,9 +75,21 @@ object NotificationHelper {
             enableVibration(false)
         }
 
+        val activeCallChannel = NotificationChannel(
+            CHANNEL_ACTIVE_CALL,
+            "Ongoing Voice Call",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Keeps your microphone and voice call active when the screen is off"
+            setSound(null, null)
+            enableVibration(false)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+
         nm.createNotificationChannel(msgChannel)
         nm.createNotificationChannel(callChannel)
         nm.createNotificationChannel(serviceChannel)
+        nm.createNotificationChannel(activeCallChannel)
     }
 
     fun buildServiceNotification(context: Context): Notification {
@@ -210,6 +224,34 @@ object NotificationHelper {
             .build()
 
         nm.notify(ID_INCOMING_CALL, notif)
+    }
+
+    fun buildActiveCallNotification(
+        context: Context,
+        peerName: String,
+        statusText: String
+    ): Notification {
+        ensureChannels(context)
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pi = PendingIntent.getActivity(
+            context,
+            ID_ACTIVE_CALL,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(context, CHANNEL_ACTIVE_CALL)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Voice Call: $peerName")
+            .setContentText(statusText)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setUsesChronometer(true)
+            .setContentIntent(pi)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
     }
 
     fun cancelIncomingCallNotification(context: Context) {
