@@ -1,0 +1,15 @@
+android-app/
+build/
+dist/
+repo/
+__pycache__/
+*.apk
+*.xpk
+*.exe
+*.db
+*.spec
+*.bat
+*.lua
+*.py
+.git/
+.env*
