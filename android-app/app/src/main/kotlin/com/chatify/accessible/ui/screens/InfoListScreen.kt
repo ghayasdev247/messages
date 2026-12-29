@@ -52,7 +52,10 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — WhatsApp Voice Button & Persistent Login:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Double-Read Fix & Share App:",
+            "• Fixed screen reader reading lines twice in User Guide, Changelog, and About screens.",
+            "• Added Share App to Friends button in Profile tab to share the APK file and download link directly.",
+            "Version 4.8.0 (Build 99) — WhatsApp Voice Button & Persistent Login:",
             "• Voice button now supports Hold-to-Record, Release-to-Send, and Slide-Left-to-Cancel (plus accessible double-tap toggle).",
             "• Login now persists permanently offline-first until you explicitly tap Log Out.",
             "• Background notifications service auto-restarts after app swipe-away (onTaskRemoved) and device reboot (BootReceiver).",
@@ -148,7 +151,7 @@ fun InfoListScreen(
                         .fillMaxWidth()
                         .clickable { AccessibilityUtils.announce(context, line) }
                         .padding(horizontal = 20.dp, vertical = 14.dp)
-                        .semantics(mergeDescendants = true) { contentDescription = line },
+                        .semantics(mergeDescendants = true) {},
                     verticalArrangement = Arrangement.Center
                 ) {
                     val isTitle = line == lines.first() || line.startsWith("Version ")

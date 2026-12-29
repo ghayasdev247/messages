@@ -1,11 +1,14 @@
 package com.chatify.accessible.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
+import java.io.File
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -700,6 +703,18 @@ private fun YouTabContent(
         }
         item {
             val ctx = LocalContext.current
+            Button(
+                onClick = { shareAppApk(ctx) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .semantics { contentDescription = "Share Accessible Messenger APK to friends" }
+            ) {
+                Text("Share App to Friends (APK)")
+            }
+        }
+        item {
+            val ctx = LocalContext.current
             OutlinedButton(
                 onClick = {
                     runCatching {
@@ -781,6 +796,38 @@ private fun YouTabContent(
                 Text("Log Out & Forget Saved Login")
             }
         }
+    }
+}
+
+private fun shareAppApk(context: Context) {
+    val shareMessage = "Download Accessible Messenger (Chatify for the Blind) v${AppConfig.APP_VERSION}:\n" +
+        "https://github.com/ghayasdev247/messages/releases/latest/download/accessible-messenger.apk"
+    runCatching {
+        val updatesDir = File(context.cacheDir, "updates").apply { if (!exists()) mkdirs() }
+        val apkDest = File(updatesDir, "AccessibleMessenger-v${AppConfig.APP_VERSION}.apk")
+        val sourceApk = File(context.applicationInfo.sourceDir)
+        sourceApk.copyTo(apkDest, overwrite = true)
+
+        val apkUri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            apkDest
+        )
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/vnd.android.package-archive"
+            putExtra(Intent.EXTRA_STREAM, apkUri)
+            putExtra(Intent.EXTRA_SUBJECT, "Accessible Messenger APK")
+            putExtra(Intent.EXTRA_TEXT, shareMessage)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(sendIntent, "Share Accessible Messenger APK"))
+    }.onFailure {
+        // Fallback: share download link as plain text
+        val textIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareMessage)
+        }
+        context.startActivity(Intent.createChooser(textIntent, "Share Accessible Messenger Link"))
     }
 }
 
