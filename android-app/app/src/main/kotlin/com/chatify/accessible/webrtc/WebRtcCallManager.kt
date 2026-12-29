@@ -469,8 +469,9 @@ class WebRtcCallManager(
                     val departed = synchronized(meshPeers) { meshPeers.keys.filter { it !in activeKeys } }
                     departed.forEach { dk ->
                         synchronized(meshPeers) {
-                            runCatching { meshPeers.remove(dk)?.close() }
-                            runCatching { meshPeers[dk]?.dispose() }
+                            val pc = meshPeers.remove(dk)
+                            runCatching { pc?.close() }
+                            runCatching { pc?.dispose() }
                             meshCandidateQueues.remove(dk)
                             meshHasRemoteDesc.remove(dk)
                         }

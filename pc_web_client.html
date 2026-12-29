@@ -736,7 +736,12 @@
       const head = `<div class="msg-sender"><span>${escapeHtml(isMe ? "You" : (m.sender || "User"))}</span><span>${escapeHtml(m.time || "")}</span></div>`;
       let body = "";
       if (m.isVoice && m.audio) {
-        const src = m.audio.startsWith("data:") ? m.audio : `data:audio/3gpp;base64,${m.audio}`;
+        let src = m.audio;
+        if (!src.startsWith("data:")) {
+          // Detect legacy AMR/3GP vs modern AAC/M4A sent by Kotlin v4.4.1+
+          const mime = src.startsWith("IyFBTVI") ? "audio/amr" : "audio/mp4";
+          src = `data:${mime};base64,${src}`;
+        }
         body = `<div class="msg-text">Voice Note (${m.duration || 0}s)<br><audio controls src="${src}" style="width:100%; margin-top:6px;"></audio></div>`;
       } else if (m.isVoice && m.audio_id) {
         body = `<div class="msg-text">Voice Note (${m.duration || 0}s) <button class="btn-green" style="width:auto; padding:4px 10px; margin-left:6px;" onclick="playVaultAudio('${escapeHtml(m.audio_id)}')">Play</button></div>`;

@@ -52,7 +52,11 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Group Calls & Calls Tab:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Bug Scan & Fixes:",
+            "• Fixed native WebRTC PeerConnection disposal leak when participants leave a group call.",
+            "• Fixed deprecated AudioAttributes notification usage constant (zero compiler warnings).",
+            "• Fixed Web Client playback for AAC/M4A voice notes sent from Kotlin Android v4.4.1+.",
+            "Version 4.6.0 (Build 96) — Group Calls & Calls Tab:",
             "• Added Group Voice Call button inside every Community Lounge group (Native WebRTC Mesh, up to 5 participants).",
             "• Added new Calls tab with live Active Group Calls (1-tap Join) and Incoming/Outgoing/Missed/Group Call Logs.",
             "• Added 1-tap Call Back and Clear History controls synced via Firebase data/call_logs.",

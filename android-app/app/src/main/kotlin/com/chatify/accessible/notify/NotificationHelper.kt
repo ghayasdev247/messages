@@ -38,7 +38,7 @@ object NotificationHelper {
 
         val msgSoundUri = Uri.parse("android.resource://${context.packageName}/${R.raw.msg_notify}")
         val msgAttrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION_COMMUNICATION_INSTANT)
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         val msgChannel = NotificationChannel(
