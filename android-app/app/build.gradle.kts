@@ -23,8 +23,8 @@ android {
     applicationId = "com.chatify.accessible"
     minSdk = 24
     targetSdk = 36
-    versionCode = 103
-    versionName = "4.9.1"
+    versionCode = 104
+    versionName = "4.9.2"
     buildConfigField("String", "METERED_DOMAIN", "\"$meteredDomain\"")
     buildConfigField("String", "METERED_API_KEY", "\"$meteredApiKey\"")
     buildConfigField("String", "METERED_TURN_USERNAME", "\"$meteredTurnUser\"")

@@ -52,7 +52,9 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Live Metered Global TURN Relay:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Reliable APK Auto-Updater:",
+            "• Added automatic retry (3x), Accept: application/octet-stream header, 180s timeout, and ZIP/APK header verification in ApkUpdater.",
+            "Version 4.9.1 (Build 103) — Live Metered Global TURN Relay:",
             "• Enabled live global.relay.metered.ca (ports 80/443 UDP/TCP/TLS) for reliable Android-to-Android mobile data calls.",
             "Version 4.9.0 (Build 102) — Live Metered TURN & Deadlock Fix:",
             "• Removed defunct openrelay.metered.ca (192.0.2.1 dummy IP) and added IceServerProvider for live Metered.ca TURN credentials via local.properties.",
