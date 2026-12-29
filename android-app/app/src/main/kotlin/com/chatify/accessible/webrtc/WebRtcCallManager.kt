@@ -123,7 +123,7 @@ class WebRtcCallManager(
         peerName: String,
         isCaller: Boolean
     ) {
-        endCallInternal(clearRemote = false, notifyUser = false)
+        endCallInternal(clearRemote = false, notifyUser = false, stopService = false)
         candidateQueue.clear()
         processedSignalKeys.clear()
         hasRemoteDescription = false
@@ -458,7 +458,7 @@ class WebRtcCallManager(
         groupName: String,
         myUsername: String
     ) {
-        endCallInternal(clearRemote = false, notifyUser = false)
+        endCallInternal(clearRemote = false, notifyUser = false, stopService = false)
         myActiveUsername = myUsername
         val myKey = FirebaseKeys.cleanKey(myUsername)
 
@@ -743,10 +743,14 @@ class WebRtcCallManager(
     }
 
     fun endCall(clearRemote: Boolean = true, notifyUser: Boolean = true) {
-        endCallInternal(clearRemote, notifyUser)
+        endCallInternal(clearRemote, notifyUser, stopService = true)
     }
 
-    private fun endCallInternal(clearRemote: Boolean, notifyUser: Boolean) {
+    private fun endCallInternal(
+        clearRemote: Boolean,
+        notifyUser: Boolean,
+        stopService: Boolean = true
+    ) {
         val roomId = _callState.value.roomId
         val wasGroup = _callState.value.isGroupCall
         val myUser = myActiveUsername
@@ -803,7 +807,9 @@ class WebRtcCallManager(
             }
         }
 
-        ActiveCallService.stop(context)
+        if (stopService) {
+            ActiveCallService.stop(context)
+        }
 
         _callState.value = ActiveCallUiState(phase = CallPhase.IDLE)
         if (notifyUser) onAnnounce("Call ended.")

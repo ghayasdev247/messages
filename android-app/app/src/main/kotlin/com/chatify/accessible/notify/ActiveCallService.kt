@@ -1,6 +1,7 @@
 package com.chatify.accessible.notify
 
 import android.Manifest
+import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -24,46 +25,50 @@ class ActiveCallService : Service() {
     private var wifiLock: WifiManager.WifiLock? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action ?: ACTION_START
-        if (action == ACTION_STOP) {
-            releaseLocks()
-            runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
         val peerName = intent?.getStringExtra(EXTRA_PEER_NAME).orEmpty().ifBlank { "Voice Call" }
         val statusText = intent?.getStringExtra(EXTRA_STATUS_TEXT).orEmpty().ifBlank { "Call active" }
         val notif = NotificationHelper.buildActiveCallNotification(this, peerName, statusText)
 
-        if (action == ACTION_START) {
-            val hasMicPerm = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.RECORD_AUDIO
-            ) == PackageManager.PERMISSION_GRANTED
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && hasMicPerm) {
-                    startForeground(
-                        NotificationHelper.ID_ACTIVE_CALL,
-                        notif,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-                    )
-                } else {
-                    startForeground(NotificationHelper.ID_ACTIVE_CALL, notif)
+        val hasMicPerm = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val startedForeground = try {
+            when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                    if (!hasMicPerm) {
+                        Log.w(tag, "RECORD_AUDIO not granted; cannot start microphone FGS")
+                        false
+                    } else {
+                        startForeground(
+                            NotificationHelper.ID_ACTIVE_CALL,
+                            notif,
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                        )
+                        true
+                    }
                 }
-            } catch (e: Exception) {
-                Log.w(tag, "startForeground(microphone) failed, falling back", e)
-                runCatching { startForeground(NotificationHelper.ID_ACTIVE_CALL, notif) }
+                else -> {
+                    startForeground(NotificationHelper.ID_ACTIVE_CALL, notif)
+                    true
+                }
             }
-            acquireLocks()
-        } else if (action == ACTION_UPDATE) {
-            runCatching {
-                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-                nm.notify(NotificationHelper.ID_ACTIVE_CALL, notif)
-            }
+        } catch (e: Exception) {
+            Log.e(tag, "startForeground failed for ActiveCallService", e)
+            false
         }
 
-        return START_STICKY
+        if (!startedForeground) {
+            isRunning = false
+            releaseLocks()
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        isRunning = true
+        acquireLocks()
+        return START_NOT_STICKY
     }
 
     private fun acquireLocks() {
@@ -76,7 +81,6 @@ class ActiveCallService : Service() {
                 ).apply { setReferenceCounted(false) }
             }
             if (wakeLock?.isHeld != true) {
-                // Safety timeout: 4 hours max per active call
                 wakeLock?.acquire(4L * 60L * 60L * 1000L)
             }
         }
@@ -109,21 +113,32 @@ class ActiveCallService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        isRunning = false
         releaseLocks()
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         super.onDestroy()
     }
 
     companion object {
-        const val ACTION_START = "com.chatify.accessible.ACTION_ACTIVE_CALL_START"
-        const val ACTION_UPDATE = "com.chatify.accessible.ACTION_ACTIVE_CALL_UPDATE"
-        const val ACTION_STOP = "com.chatify.accessible.ACTION_ACTIVE_CALL_STOP"
         const val EXTRA_PEER_NAME = "extra_peer_name"
         const val EXTRA_STATUS_TEXT = "extra_status_text"
 
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
         fun start(context: Context, peerName: String, statusText: String) {
+            val hasMicPerm = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!hasMicPerm) return
+            if (isRunning) {
+                update(context, peerName, statusText)
+                return
+            }
             runCatching {
                 val intent = Intent(context, ActiveCallService::class.java).apply {
-                    action = ACTION_START
                     putExtra(EXTRA_PEER_NAME, peerName)
                     putExtra(EXTRA_STATUS_TEXT, statusText)
                 }
@@ -132,22 +147,19 @@ class ActiveCallService : Service() {
         }
 
         fun update(context: Context, peerName: String, statusText: String) {
+            if (!isRunning) return
             runCatching {
-                val intent = Intent(context, ActiveCallService::class.java).apply {
-                    action = ACTION_UPDATE
-                    putExtra(EXTRA_PEER_NAME, peerName)
-                    putExtra(EXTRA_STATUS_TEXT, statusText)
-                }
-                context.startService(intent)
+                val notif = NotificationHelper.buildActiveCallNotification(context, peerName, statusText)
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.notify(NotificationHelper.ID_ACTIVE_CALL, notif)
             }
         }
 
         fun stop(context: Context) {
+            if (!isRunning) return
+            isRunning = false
             runCatching {
-                val intent = Intent(context, ActiveCallService::class.java).apply {
-                    action = ACTION_STOP
-                }
-                context.startService(intent)
+                context.stopService(Intent(context, ActiveCallService::class.java))
             }
         }
     }
