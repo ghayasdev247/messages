@@ -73,6 +73,14 @@ fun ActiveCallScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (state.isGroupCall && state.participants.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "In call: ${state.participants.joinToString(", ")}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
                 if (state.phase == CallPhase.CONNECTED) {
                     Spacer(modifier = Modifier.height(12.dp))
                     val formatted = AccessibilityUtils.formatDuration(state.durationSec)

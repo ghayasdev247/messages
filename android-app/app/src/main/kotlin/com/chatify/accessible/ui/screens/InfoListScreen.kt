@@ -52,7 +52,11 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Real-Time Update Notifications:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Group Calls & Calls Tab:",
+            "• Added Group Voice Call button inside every Community Lounge group (Native WebRTC Mesh, up to 5 participants).",
+            "• Added new Calls tab with live Active Group Calls (1-tap Join) and Incoming/Outgoing/Missed/Group Call Logs.",
+            "• Added 1-tap Call Back and Clear History controls synced via Firebase data/call_logs.",
+            "Version 4.5.0 (Build 95) — Real-Time Update Notifications:",
             "• Added zero-data Firebase SSE listener on data/android_version for instant app update notifications.",
             "• Tapping an update notification opens the in-app downloader directly (shown once per new version).",
             "Version 4.4.2 (Build 94) — Message Options Menu:",

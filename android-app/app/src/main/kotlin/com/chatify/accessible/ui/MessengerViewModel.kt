@@ -5,8 +5,10 @@ import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.chatify.accessible.data.ActiveGroupCallRoom
 import com.chatify.accessible.data.AdminUserItem
 import com.chatify.accessible.data.AppConfig
+import com.chatify.accessible.data.CallLogEntry
 import com.chatify.accessible.data.CallSignal
 import com.chatify.accessible.data.ChatMessage
 import com.chatify.accessible.data.DiagnosticResult
@@ -80,7 +82,10 @@ data class MessengerUiState(
     // Phase 3: Notifications & Ringtones
     val notifySoundEnabled: Boolean = true,
     val notifyVibrateEnabled: Boolean = true,
-    val notifyPublicLobbyEnabled: Boolean = false
+    val notifyPublicLobbyEnabled: Boolean = false,
+    // Phase 4: Call Logs & Active Group Calls
+    val callLogs: List<CallLogEntry> = emptyList(),
+    val activeGroupCalls: List<ActiveGroupCallRoom> = emptyList()
 )
 
 class MessengerViewModel(application: Application) : AndroidViewModel(application) {
@@ -333,7 +338,7 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
         }
         when (tab) {
             MainTab.PUBLIC -> viewModelScope.launch { refreshPublicFeed() }
-            MainTab.USERS -> viewModelScope.launch { refreshDirectoryAndGroups() }
+            MainTab.CALLS -> refreshCallsData()
             MainTab.LOUNGE -> viewModelScope.launch { refreshDirectoryAndGroups() }
             MainTab.HOME -> viewModelScope.launch { refreshRecentConversations() }
             MainTab.YOU -> Unit
@@ -670,9 +675,47 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
 
     // --- Native WebRTC Calling ---
 
+    fun refreshCallsData() {
+        viewModelScope.launch {
+            val me = _uiState.value.currentUsername
+            val activeRooms = firebase.fetchActiveGroupCalls()
+            val logs = if (me.isNotBlank()) firebase.fetchCallLogs(me) else emptyList()
+            _uiState.update { it.copy(activeGroupCalls = activeRooms, callLogs = logs) }
+        }
+    }
+
+    fun clearAllCallLogs() {
+        val me = _uiState.value.currentUsername
+        if (me.isBlank()) return
+        viewModelScope.launch {
+            firebase.clearCallLogs(me)
+            _uiState.update { it.copy(callLogs = emptyList()) }
+            announceOnMain("Call logs cleared.")
+        }
+    }
+
+    private fun recordCallLog(peerName: String, direction: String, roomId: String, groupName: String = "", durationSec: Int = 0) {
+        val me = _uiState.value.currentUsername
+        if (me.isBlank()) return
+        val entry = CallLogEntry(
+            id = "cl_${System.currentTimeMillis()}_${(100..999).random()}",
+            peerName = peerName,
+            direction = direction,
+            roomId = roomId,
+            groupName = groupName,
+            durationSec = durationSec,
+            time = currentTimeLabel(),
+            timestamp = System.currentTimeMillis() / 1000L
+        )
+        viewModelScope.launch {
+            firebase.logCall(me, entry)
+        }
+    }
+
     fun startOutgoingCall(peerName: String) {
         val me = _uiState.value.currentUsername
         val roomId = "call_${FirebaseKeys.chatRoomId(me, peerName)}"
+        recordCallLog(peerName = peerName, direction = "outgoing", roomId = roomId)
         viewModelScope.launch {
             firebase.clearWebRtcRoom(roomId)
             val signal = CallSignal(
@@ -689,6 +732,29 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun startGroupCall(group: GroupInfo) {
+        val me = _uiState.value.currentUsername
+        val roomId = "group_call_${FirebaseKeys.cleanKey(group.id)}"
+        recordCallLog(peerName = group.name, direction = "group", roomId = roomId, groupName = group.name)
+        webRtcManager.startGroupMeshSession(
+            roomId = roomId,
+            groupId = group.id,
+            groupName = group.name,
+            myUsername = me
+        )
+    }
+
+    fun joinActiveGroupCall(room: ActiveGroupCallRoom) {
+        val me = _uiState.value.currentUsername
+        recordCallLog(peerName = room.groupName, direction = "group", roomId = room.roomId, groupName = room.groupName)
+        webRtcManager.startGroupMeshSession(
+            roomId = room.roomId,
+            groupId = room.groupId,
+            groupName = room.groupName,
+            myUsername = me
+        )
+    }
+
     fun acceptIncomingCall() {
         val sig = _uiState.value.incomingCall ?: return
         acceptIncomingCallDirect(sig.caller, sig.roomId)
@@ -699,6 +765,7 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
         if (me.isBlank() || caller.isBlank() || roomId.isBlank()) return
         CallRingtonePlayer.stop()
         NotificationHelper.cancelIncomingCallNotification(appContext)
+        recordCallLog(peerName = caller, direction = "incoming", roomId = roomId)
         _uiState.update { it.copy(incomingCall = null) }
         viewModelScope.launch {
             firebase.clearCallSignal(me)
@@ -722,6 +789,7 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
         val me = _uiState.value.currentUsername
         CallRingtonePlayer.stop()
         NotificationHelper.cancelIncomingCallNotification(appContext)
+        recordCallLog(peerName = sig.caller, direction = "missed", roomId = sig.roomId)
         _uiState.update { it.copy(incomingCall = null) }
         viewModelScope.launch {
             firebase.clearCallSignal(me)
@@ -740,11 +808,14 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun endActiveCall() {
-        val peer = webRtcManager.callState.value.peerName
-        val roomId = webRtcManager.callState.value.roomId
+        val currentCall = webRtcManager.callState.value
+        val peer = currentCall.peerName
+        val roomId = currentCall.roomId
+        val wasGroup = currentCall.isGroupCall
+        val duration = currentCall.durationSec
         val me = _uiState.value.currentUsername
-        webRtcManager.endCall(clearRemote = true, notifyUser = true)
-        if (peer.isNotBlank()) {
+        webRtcManager.endCall(clearRemote = !wasGroup, notifyUser = true)
+        if (!wasGroup && peer.isNotBlank()) {
             viewModelScope.launch {
                 firebase.putCallSignal(
                     peer,
@@ -757,6 +828,18 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
                     )
                 )
             }
+        }
+        if (duration > 0) {
+            recordCallLog(
+                peerName = peer,
+                direction = if (wasGroup) "group" else if (currentCall.isCaller) "outgoing" else "incoming",
+                roomId = roomId,
+                groupName = if (wasGroup) peer else "",
+                durationSec = duration
+            )
+        }
+        if (_uiState.value.selectedTab == MainTab.CALLS) {
+            refreshCallsData()
         }
     }
 

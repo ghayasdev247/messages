@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 
 object AppConfig {
     const val APP_NAME = "Accessible Messenger"
-    const val APP_VERSION = "4.5.0"
-    const val APP_VERSION_CODE = 95
+    const val APP_VERSION = "4.6.0"
+    const val APP_VERSION_CODE = 96
     const val GHOST_ADMIN_USER = "ghost_admin"
     // Salted SHA-256 hash of admin credential (avoids storing plaintext password in APK source)
     const val GHOST_ADMIN_SALT = "am_v4_sec_salt_"
@@ -199,11 +199,31 @@ data class InboxEntry(
     val reaction: String = ""
 )
 
+@Serializable
+data class CallLogEntry(
+    val id: String = "",
+    val peerName: String = "",
+    val direction: String = "outgoing", // "incoming", "outgoing", "missed", "group"
+    @SerialName("room_id") val roomId: String = "",
+    @SerialName("group_name") val groupName: String = "",
+    @SerialName("duration_sec") val durationSec: Int = 0,
+    val time: String = "",
+    val timestamp: Long = 0L
+)
+
+data class ActiveGroupCallRoom(
+    val roomId: String,
+    val groupId: String,
+    val groupName: String,
+    val participants: List<String>,
+    val startedAt: Long
+)
+
 enum class MainTab(val label: String, val contentDescription: String) {
     HOME("Home", "Home and recent chats tab"),
+    CALLS("Calls", "Call logs and active group calls tab"),
     LOUNGE("Lounge", "Community lounge groups tab"),
     PUBLIC("Public", "Global public lobby tab"),
-    USERS("Users", "Registered users directory tab"),
     YOU("You", "Profile, help, and settings tab")
 }
 

@@ -16,10 +16,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
@@ -53,7 +54,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.chatify.accessible.data.ActiveGroupCallRoom
 import com.chatify.accessible.data.AppConfig
+import com.chatify.accessible.data.CallLogEntry
 import com.chatify.accessible.data.ChatMessage
 import com.chatify.accessible.data.DirectoryUser
 import com.chatify.accessible.data.GroupInfo
@@ -86,6 +89,9 @@ fun MainTabsScreen(
     onJumpVoice: (Int) -> Unit,
     onReactPublicMessage: (ChatMessage, String) -> Unit,
     onDeletePublicMessage: (ChatMessage) -> Unit,
+    onJoinGroupCall: (ActiveGroupCallRoom) -> Unit,
+    onCallBackPeer: (String) -> Unit,
+    onClearCallLogs: () -> Unit,
     onOpenInfoPage: (InfoPage) -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenDiagnostics: () -> Unit,
@@ -102,9 +108,9 @@ fun MainTabsScreen(
                 title = {
                     val heading = when (state.selectedTab) {
                         MainTab.HOME -> "Recent Chats"
+                        MainTab.CALLS -> "Calls & Live Rooms"
                         MainTab.LOUNGE -> "Community Lounge"
                         MainTab.PUBLIC -> "Global Public Lobby"
-                        MainTab.USERS -> "Users Directory"
                         MainTab.YOU -> "Profile & Settings"
                     }
                     Text(heading)
@@ -143,9 +149,9 @@ fun MainTabsScreen(
                 MainTab.entries.forEach { tab ->
                     val icon = when (tab) {
                         MainTab.HOME -> Icons.Default.Home
+                        MainTab.CALLS -> Icons.Default.Call
                         MainTab.LOUNGE -> Icons.Default.Groups
                         MainTab.PUBLIC -> Icons.Default.Public
-                        MainTab.USERS -> Icons.Default.People
                         MainTab.YOU -> Icons.Default.Person
                     }
                     NavigationBarItem(
@@ -183,7 +189,13 @@ fun MainTabsScreen(
                     onReactMessage = onReactPublicMessage,
                     onDeleteMessage = onDeletePublicMessage
                 )
-                MainTab.USERS -> UsersDirectoryTabContent(state.directoryUsers, onOpenPrivateChat)
+                MainTab.CALLS -> CallsTabContent(
+                    activeRooms = state.activeGroupCalls,
+                    callLogs = state.callLogs,
+                    onJoinRoom = onJoinGroupCall,
+                    onCallBack = onCallBackPeer,
+                    onClearLogs = onClearCallLogs
+                )
                 MainTab.YOU -> YouTabContent(
                     username = state.currentUsername,
                     isAdminMode = state.isAdminMode,
@@ -352,6 +364,148 @@ private fun LoungeTabContent(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CallsTabContent(
+    activeRooms: List<ActiveGroupCallRoom>,
+    callLogs: List<CallLogEntry>,
+    onJoinRoom: (ActiveGroupCallRoom) -> Unit,
+    onCallBack: (String) -> Unit,
+    onClearLogs: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (activeRooms.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Active Group Calls (${activeRooms.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            items(activeRooms, key = { it.roomId }) { room ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = room.groupName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${room.participants.size} in call: ${room.participants.joinToString(", ")}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = { onJoinRoom(room) },
+                            modifier = Modifier.semantics {
+                                contentDescription = "Join active group call in ${room.groupName}"
+                            }
+                        ) {
+                            Text("Join")
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Call History (${callLogs.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                if (callLogs.isNotEmpty()) {
+                    TextButton(
+                        onClick = onClearLogs,
+                        modifier = Modifier.semantics { contentDescription = "Clear all call logs" }
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Clear")
+                    }
+                }
+            }
+        }
+
+        if (callLogs.isEmpty()) {
+            item {
+                Text(
+                    text = "No call history yet. Start a voice call from any private chat or group.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        } else {
+            items(callLogs, key = { it.id }) { log ->
+                val dirLabel = when (log.direction.lowercase()) {
+                    "incoming" -> "Incoming"
+                    "outgoing" -> "Outgoing"
+                    "missed" -> "Missed / Declined"
+                    "group" -> "Group Call"
+                    else -> log.direction
+                }
+                val durText = if (log.durationSec > 0) " • ${log.durationSec}s" else ""
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (log.direction != "group" && log.peerName.isNotBlank()) {
+                                onCallBack(log.peerName)
+                            }
+                        }
+                        .padding(vertical = 10.dp, horizontal = 6.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "$dirLabel call with ${log.peerName} at ${log.time}$durText"
+                        },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = log.peerName.ifBlank { log.groupName.ifBlank { "Call" } },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "$dirLabel • ${log.time}$durText",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (log.direction == "missed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (log.direction != "group" && log.peerName.isNotBlank()) {
+                        IconButton(
+                            onClick = { onCallBack(log.peerName) },
+                            modifier = Modifier.semantics { contentDescription = "Call back ${log.peerName}" }
+                        ) {
+                            Icon(Icons.Default.Call, contentDescription = null)
+                        }
+                    }
+                }
+                HorizontalDivider()
             }
         }
     }

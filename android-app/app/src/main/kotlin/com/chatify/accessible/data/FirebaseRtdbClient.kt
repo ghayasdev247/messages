@@ -441,7 +441,129 @@ class FirebaseRtdbClient(
 
     suspend fun clearWebRtcRoom(roomId: String) {
         delete("data/webrtc_signals/$roomId")
+        delete("data/webrtc_mesh/$roomId")
         delete("data/active_calls/$roomId")
+    }
+
+    // --- Call Logs & Active Group Calls ---
+
+    suspend fun logCall(username: String, entry: CallLogEntry): Boolean {
+        val key = FirebaseKeys.cleanKey(username)
+        val body = json.encodeToString(CallLogEntry.serializer(), entry)
+        return putRaw("data/call_logs/$key/${entry.id}", body)
+    }
+
+    suspend fun fetchCallLogs(username: String): List<CallLogEntry> {
+        val key = FirebaseKeys.cleanKey(username)
+        val raw = getRaw("data/call_logs/$key") ?: return emptyList()
+        return parseObjectMap(raw) { k, obj ->
+            CallLogEntry(
+                id = obj.str("id").ifBlank { k },
+                peerName = obj.str("peerName"),
+                direction = obj.str("direction").ifBlank { "outgoing" },
+                roomId = obj.str("room_id"),
+                groupName = obj.str("group_name"),
+                durationSec = obj.int("duration_sec"),
+                time = obj.str("time"),
+                timestamp = obj.long("timestamp")
+            )
+        }.sortedByDescending { it.timestamp }
+    }
+
+    suspend fun clearCallLogs(username: String): Boolean {
+        val key = FirebaseKeys.cleanKey(username)
+        return delete("data/call_logs/$key")
+    }
+
+    suspend fun registerGroupCallRoom(roomId: String, groupId: String, groupName: String, username: String) {
+        val userKey = FirebaseKeys.cleanKey(username)
+        val nowSec = System.currentTimeMillis() / 1000L
+        putRaw("data/active_calls/$roomId/meta", """{"isGroup":true,"groupId":${jsonString(groupId)},"groupName":${jsonString(groupName)},"started_at":$nowSec}""")
+        putRaw("data/active_calls/$roomId/participants/$userKey", """{"name":${jsonString(username)},"joined_at":$nowSec,"last_ping":$nowSec}""")
+    }
+
+    suspend fun pingGroupCallParticipant(roomId: String, username: String) {
+        val userKey = FirebaseKeys.cleanKey(username)
+        val nowSec = System.currentTimeMillis() / 1000L
+        putRaw("data/active_calls/$roomId/participants/$userKey/last_ping", nowSec.toString())
+    }
+
+    suspend fun fetchGroupCallParticipants(roomId: String): List<String> {
+        val raw = getRaw("data/active_calls/$roomId/participants") ?: return emptyList()
+        val nowSec = System.currentTimeMillis() / 1000L
+        val names = mutableListOf<String>()
+        runCatching {
+            val root = json.parseToJsonElement(raw).jsonObject
+            root.values.forEach { el ->
+                if (el is JsonObject) {
+                    val name = el.str("name")
+                    val lastPing = el.long("last_ping").let { if (it > 0L) it else el.long("joined_at") }
+                    if (name.isNotBlank() && (nowSec - lastPing <= 45L)) {
+                        names.add(name)
+                    }
+                }
+            }
+        }
+        return names.distinctBy { it.lowercase() }.sorted()
+    }
+
+    suspend fun fetchActiveGroupCalls(): List<ActiveGroupCallRoom> {
+        val raw = getRaw("data/active_calls") ?: return emptyList()
+        val nowSec = System.currentTimeMillis() / 1000L
+        val rooms = mutableListOf<ActiveGroupCallRoom>()
+        runCatching {
+            val root = json.parseToJsonElement(raw).jsonObject
+            root.forEach { (roomId, roomEl) ->
+                if (roomEl is JsonObject) {
+                    val meta = roomEl["meta"] as? JsonObject ?: return@forEach
+                    val isGroup = meta["isGroup"]?.jsonPrimitive?.booleanOrNull == true
+                    if (!isGroup) return@forEach
+                    val groupId = meta.str("groupId")
+                    val groupName = meta.str("groupName").ifBlank { "Group Call" }
+                    val startedAt = meta.long("started_at")
+                    val partsObj = roomEl["participants"] as? JsonObject
+                    val activeNames = mutableListOf<String>()
+                    partsObj?.values?.forEach { pEl ->
+                        if (pEl is JsonObject) {
+                            val name = pEl.str("name")
+                            val lastPing = pEl.long("last_ping").let { if (it > 0L) it else pEl.long("joined_at") }
+                            if (name.isNotBlank() && (nowSec - lastPing <= 45L)) {
+                                activeNames.add(name)
+                            }
+                        }
+                    }
+                    if (activeNames.isNotEmpty()) {
+                        rooms.add(
+                            ActiveGroupCallRoom(
+                                roomId = roomId,
+                                groupId = groupId,
+                                groupName = groupName,
+                                participants = activeNames.distinctBy { it.lowercase() }.sorted(),
+                                startedAt = startedAt
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        return rooms.sortedByDescending { it.startedAt }
+    }
+
+    suspend fun sendMeshSignal(roomId: String, targetUserKey: String, envelope: WebRtcSignalEnvelope) {
+        val sigId = "m_${System.currentTimeMillis()}_${(100..999).random()}"
+        val body = json.encodeToString(WebRtcSignalEnvelope.serializer(), envelope)
+        putRaw("data/webrtc_mesh/$roomId/$targetUserKey/$sigId", body)
+    }
+
+    suspend fun fetchAndClearMeshSignals(roomId: String, myUserKey: String): List<WebRtcSignalEnvelope> {
+        val raw = getRaw("data/webrtc_mesh/$roomId/$myUserKey") ?: return emptyList()
+        delete("data/webrtc_mesh/$roomId/$myUserKey")
+        return runCatching {
+            val root = json.parseToJsonElement(raw).jsonObject
+            root.values.mapNotNull { el ->
+                runCatching { json.decodeFromString(WebRtcSignalEnvelope.serializer(), el.toString()) }.getOrNull()
+            }
+        }.getOrDefault(emptyList())
     }
 
     // --- Parsing Helpers ---

@@ -3,6 +3,7 @@ package com.chatify.accessible.webrtc
 import android.content.Context
 import android.media.AudioManager
 import android.util.Log
+import com.chatify.accessible.data.FirebaseKeys
 import com.chatify.accessible.data.FirebaseRtdbClient
 import com.chatify.accessible.data.WebRtcCandidate
 import com.chatify.accessible.data.WebRtcSdp
@@ -46,6 +47,9 @@ data class ActiveCallUiState(
     val roomId: String = "",
     val peerName: String = "",
     val isCaller: Boolean = false,
+    val isGroupCall: Boolean = false,
+    val groupId: String = "",
+    val participants: List<String> = emptyList(),
     val isMuted: Boolean = false,
     val isSpeakerOn: Boolean = false,
     val durationSec: Int = 0,
@@ -66,6 +70,12 @@ class WebRtcCallManager(
     private var peerConnection: PeerConnection? = null
     private var localAudioSource: AudioSource? = null
     private var localAudioTrack: AudioTrack? = null
+
+    // Group WebRTC Mesh (up to 5 participants)
+    private val meshPeers = mutableMapOf<String, PeerConnection>()
+    private val meshCandidateQueues = mutableMapOf<String, MutableList<IceCandidate>>()
+    private val meshHasRemoteDesc = mutableSetOf<String>()
+    private var myActiveUsername: String = ""
 
     private var signalingJob: Job? = null
     private var timerJob: Job? = null
@@ -388,6 +398,259 @@ class WebRtcCallManager(
         }
     }
 
+    fun startGroupMeshSession(
+        roomId: String,
+        groupId: String,
+        groupName: String,
+        myUsername: String
+    ) {
+        endCallInternal(clearRemote = false, notifyUser = false)
+        myActiveUsername = myUsername
+        val myKey = FirebaseKeys.cleanKey(myUsername)
+
+        _callState.value = ActiveCallUiState(
+            phase = CallPhase.CONNECTED,
+            roomId = roomId,
+            peerName = groupName,
+            isCaller = false,
+            isGroupCall = true,
+            groupId = groupId,
+            participants = listOf(myUsername),
+            isMuted = false,
+            isSpeakerOn = true,
+            durationSec = 0,
+            statusText = "Live Group Call — Waiting for others..."
+        )
+
+        runCatching {
+            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = true
+        }
+
+        try {
+            ensureFactory()
+            val audioConstraints = MediaConstraints().apply {
+                mandatory.add(MediaConstraints.KeyValuePair("googEchoCancellation", "true"))
+                mandatory.add(MediaConstraints.KeyValuePair("googNoiseSuppression", "true"))
+                mandatory.add(MediaConstraints.KeyValuePair("googAutoGainControl", "true"))
+            }
+            val audioSource = factory?.createAudioSource(audioConstraints)
+            localAudioSource = audioSource
+            val audioTrack = factory?.createAudioTrack("ARDAMSa0", audioSource)
+            localAudioTrack = audioTrack
+            audioTrack?.setEnabled(true)
+
+            startDurationTimer()
+            onAnnounce("Joined group voice call in $groupName.")
+
+            signalingJob = scope.launch {
+                firebase.registerGroupCallRoom(roomId, groupId, groupName, myUsername)
+                var lastPingAt = System.currentTimeMillis()
+                while (isActive && _callState.value.phase != CallPhase.IDLE && _callState.value.phase != CallPhase.ENDED) {
+                    if (System.currentTimeMillis() - lastPingAt > 10_000L) {
+                        firebase.pingGroupCallParticipant(roomId, myUsername)
+                        lastPingAt = System.currentTimeMillis()
+                    }
+
+                    // 1. Discover active participants (max 5 in mesh)
+                    val activeNames = firebase.fetchGroupCallParticipants(roomId)
+                    _callState.value = _callState.value.copy(
+                        participants = activeNames.ifEmpty { listOf(myUsername) },
+                        statusText = if (activeNames.size <= 1) {
+                            "Live Group Call (1 participant)"
+                        } else {
+                            "Live Group Call (${activeNames.size} participants)"
+                        }
+                    )
+
+                    val activeKeys = activeNames.map { FirebaseKeys.cleanKey(it) }.toSet()
+                    // Remove departed peers
+                    val departed = synchronized(meshPeers) { meshPeers.keys.filter { it !in activeKeys } }
+                    departed.forEach { dk ->
+                        synchronized(meshPeers) {
+                            runCatching { meshPeers.remove(dk)?.close() }
+                            runCatching { meshPeers[dk]?.dispose() }
+                            meshCandidateQueues.remove(dk)
+                            meshHasRemoteDesc.remove(dk)
+                        }
+                    }
+
+                    // Connect to newly discovered peers (deterministic offerer: lower key creates offer)
+                    for (peerName in activeNames.take(5)) {
+                        val peerKey = FirebaseKeys.cleanKey(peerName)
+                        if (peerKey == myKey) continue
+                        val exists = synchronized(meshPeers) { meshPeers.containsKey(peerKey) }
+                        if (!exists) {
+                            val pc = createMeshPeerConnection(roomId, myUsername, myKey, peerKey)
+                            if (pc != null && myKey < peerKey) {
+                                val offerConstraints = MediaConstraints().apply {
+                                    mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
+                                    mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"))
+                                }
+                                pc.createOffer(object : SimpleSdpObserver() {
+                                    override fun onCreateSuccess(desc: SessionDescription?) {
+                                        desc ?: return
+                                        pc.setLocalDescription(object : SimpleSdpObserver() {
+                                            override fun onSetSuccess() {
+                                                scope.launch {
+                                                    firebase.sendMeshSignal(
+                                                        roomId,
+                                                        peerKey,
+                                                        WebRtcSignalEnvelope(
+                                                            type = "offer",
+                                                            sender = myUsername,
+                                                            room = roomId,
+                                                            sdp = WebRtcSdp(type = "offer", sdp = desc.description)
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        }, desc)
+                                    }
+                                }, offerConstraints)
+                            }
+                        }
+                    }
+
+                    // 2. Process incoming mesh signals
+                    val incoming = firebase.fetchAndClearMeshSignals(roomId, myKey)
+                    for (sig in incoming) {
+                        val senderKey = FirebaseKeys.cleanKey(sig.sender)
+                        if (senderKey == myKey || senderKey.isBlank()) continue
+                        val pc = synchronized(meshPeers) { meshPeers[senderKey] }
+                            ?: createMeshPeerConnection(roomId, myUsername, myKey, senderKey)
+                            ?: continue
+
+                        when (sig.type) {
+                            "offer" -> {
+                                val sdpStr = sig.sdp?.sdp ?: continue
+                                val remote = SessionDescription(SessionDescription.Type.OFFER, sdpStr)
+                                pc.setRemoteDescription(object : SimpleSdpObserver() {
+                                    override fun onSetSuccess() {
+                                        synchronized(meshHasRemoteDesc) { meshHasRemoteDesc.add(senderKey) }
+                                        drainMeshCandidates(senderKey, pc)
+                                        pc.createAnswer(object : SimpleSdpObserver() {
+                                            override fun onCreateSuccess(desc: SessionDescription?) {
+                                                desc ?: return
+                                                pc.setLocalDescription(object : SimpleSdpObserver() {
+                                                    override fun onSetSuccess() {
+                                                        scope.launch {
+                                                            firebase.sendMeshSignal(
+                                                                roomId,
+                                                                senderKey,
+                                                                WebRtcSignalEnvelope(
+                                                                    type = "answer",
+                                                                    sender = myUsername,
+                                                                    room = roomId,
+                                                                    sdp = WebRtcSdp(type = "answer", sdp = desc.description)
+                                                                )
+                                                            )
+                                                        }
+                                                    }
+                                                }, desc)
+                                            }
+                                        }, MediaConstraints())
+                                    }
+                                }, remote)
+                            }
+                            "answer" -> {
+                                val sdpStr = sig.sdp?.sdp ?: continue
+                                if (pc.signalingState() == PeerConnection.SignalingState.HAVE_LOCAL_OFFER) {
+                                    val remote = SessionDescription(SessionDescription.Type.ANSWER, sdpStr)
+                                    pc.setRemoteDescription(object : SimpleSdpObserver() {
+                                        override fun onSetSuccess() {
+                                            synchronized(meshHasRemoteDesc) { meshHasRemoteDesc.add(senderKey) }
+                                            drainMeshCandidates(senderKey, pc)
+                                        }
+                                    }, remote)
+                                }
+                            }
+                            "candidate" -> {
+                                val c = sig.candidate ?: continue
+                                if (c.candidate.isNotBlank()) {
+                                    val ice = IceCandidate(c.sdpMid.ifBlank { "0" }, c.sdpMLineIndex, c.candidate)
+                                    val ready = synchronized(meshHasRemoteDesc) { meshHasRemoteDesc.contains(senderKey) }
+                                    if (ready) {
+                                        runCatching { pc.addIceCandidate(ice) }
+                                    } else {
+                                        synchronized(meshCandidateQueues) {
+                                            meshCandidateQueues.getOrPut(senderKey) { mutableListOf() }.add(ice)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    delay(1200L)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Group mesh call failed", e)
+            onAnnounce("Failed to join group call: ${e.message}")
+            endCall(clearRemote = false, notifyUser = false)
+        }
+    }
+
+    private fun createMeshPeerConnection(
+        roomId: String,
+        myUsername: String,
+        myKey: String,
+        peerKey: String
+    ): PeerConnection? {
+        val rtcConfig = PeerConnection.RTCConfiguration(buildIceServers()).apply {
+            sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
+            continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
+        }
+        val pc = factory?.createPeerConnection(rtcConfig, object : PeerConnection.Observer {
+            override fun onSignalingChange(state: PeerConnection.SignalingState?) = Unit
+            override fun onIceConnectionChange(state: PeerConnection.IceConnectionState?) {
+                Log.d(tag, "MESH[$peerKey] ICE=$state")
+            }
+            override fun onIceConnectionReceivingChange(receiving: Boolean) = Unit
+            override fun onIceGatheringChange(state: PeerConnection.IceGatheringState?) = Unit
+            override fun onIceCandidate(candidate: IceCandidate?) {
+                candidate ?: return
+                scope.launch {
+                    firebase.sendMeshSignal(
+                        roomId,
+                        peerKey,
+                        WebRtcSignalEnvelope(
+                            type = "candidate",
+                            sender = myUsername,
+                            room = roomId,
+                            candidate = WebRtcCandidate(
+                                candidate = candidate.sdp,
+                                sdpMid = candidate.sdpMid ?: "0",
+                                sdpMLineIndex = candidate.sdpMLineIndex
+                            )
+                        )
+                    )
+                }
+            }
+            override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) = Unit
+            override fun onAddStream(stream: MediaStream?) = Unit
+            override fun onRemoveStream(stream: MediaStream?) = Unit
+            override fun onDataChannel(channel: DataChannel?) = Unit
+            override fun onRenegotiationNeeded() = Unit
+            override fun onAddTrack(receiver: RtpReceiver?, streams: Array<out MediaStream>?) {
+                Log.d(tag, "MESH[$peerKey] REMOTE_AUDIO_TRACK")
+            }
+        }) ?: return null
+
+        localAudioTrack?.let { pc.addTrack(it, listOf("ARDAMS_$myKey")) }
+        synchronized(meshPeers) { meshPeers[peerKey] = pc }
+        return pc
+    }
+
+    private fun drainMeshCandidates(peerKey: String, pc: PeerConnection) {
+        val list = synchronized(meshCandidateQueues) { meshCandidateQueues.remove(peerKey) } ?: return
+        for (ice in list) {
+            runCatching { pc.addIceCandidate(ice) }
+        }
+    }
+
     private fun startDurationTimer() {
         if (timerJob?.isActive == true) return
         timerJob = scope.launch {
@@ -421,10 +684,22 @@ class WebRtcCallManager(
 
     private fun endCallInternal(clearRemote: Boolean, notifyUser: Boolean) {
         val roomId = _callState.value.roomId
+        val wasGroup = _callState.value.isGroupCall
+        val myUser = myActiveUsername
         signalingJob?.cancel()
         signalingJob = null
         timerJob?.cancel()
         timerJob = null
+
+        synchronized(meshPeers) {
+            meshPeers.values.forEach { pc ->
+                runCatching { pc.close() }
+                runCatching { pc.dispose() }
+            }
+            meshPeers.clear()
+        }
+        synchronized(meshCandidateQueues) { meshCandidateQueues.clear() }
+        synchronized(meshHasRemoteDesc) { meshHasRemoteDesc.clear() }
 
         runCatching { localAudioTrack?.setEnabled(false) }
         runCatching { localAudioTrack?.dispose() }
@@ -448,8 +723,18 @@ class WebRtcCallManager(
             audioManager.mode = AudioManager.MODE_NORMAL
         }
 
-        if (clearRemote && roomId.isNotBlank()) {
-            scope.launch { firebase.clearWebRtcRoom(roomId) }
+        if (roomId.isNotBlank()) {
+            if (wasGroup && myUser.isNotBlank()) {
+                scope.launch {
+                    firebase.leaveActiveCallRoom(roomId, myUser)
+                    val remaining = firebase.fetchGroupCallParticipants(roomId)
+                    if (remaining.isEmpty()) {
+                        firebase.clearWebRtcRoom(roomId)
+                    }
+                }
+            } else if (clearRemote) {
+                scope.launch { firebase.clearWebRtcRoom(roomId) }
+            }
         }
 
         _callState.value = ActiveCallUiState(phase = CallPhase.IDLE)

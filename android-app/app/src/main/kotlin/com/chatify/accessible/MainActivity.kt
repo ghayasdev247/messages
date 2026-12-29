@@ -228,6 +228,7 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                 isRecording = isRecording,
                 playbackState = playbackState,
                 onBack = viewModel::closeGroupChat,
+                onStartCall = { ensureAudioPermission { viewModel.startGroupCall(group) } },
                 onSendText = { viewModel.sendGroupText(group, it) },
                 onStartRecording = { ensureAudioPermission { viewModel.startVoiceRecording() } },
                 onStopAndSendRecording = {
@@ -254,6 +255,7 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                     viewModel.refreshDirectoryAndGroups()
                     viewModel.refreshPublicFeed()
                     viewModel.refreshRecentConversations()
+                    viewModel.refreshCallsData()
                 },
                 onOpenPrivateChat = viewModel::openPrivateChat,
                 onOpenGroup = viewModel::openGroupChat,
@@ -271,6 +273,9 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                 onJumpVoice = viewModel.voiceManager::jumpBy,
                 onReactPublicMessage = { msg, emoji -> viewModel.reactToMessage("data/public_feed", msg, emoji) },
                 onDeletePublicMessage = { msg -> viewModel.deleteMessage("data/public_feed", msg) },
+                onJoinGroupCall = { room -> ensureAudioPermission { viewModel.joinActiveGroupCall(room) } },
+                onCallBackPeer = { peer -> ensureAudioPermission { viewModel.startOutgoingCall(peer) } },
+                onClearCallLogs = viewModel::clearAllCallLogs,
                 onOpenInfoPage = viewModel::openInfoPage,
                 onOpenFeedback = { viewModel.setShowFeedbackDialog(true) },
                 onOpenDiagnostics = viewModel::openDiagnostics,
