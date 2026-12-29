@@ -2,27 +2,58 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Accessible Messenger — Universal Web Client (v4.4.0)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#075e54">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AccessibleMsg">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <title>Accessible Messenger — Universal App (Works Everywhere)</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(37, 211, 102, 0.25); }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
       background-color: #0c1317;
       color: #e9edef;
-      margin: 0;
-      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      padding: 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
       display: flex;
       justify-content: center;
+      align-items: flex-start;
     }
     .container {
       width: 100%;
-      max-width: 680px;
+      max-width: 720px;
+      min-height: calc(100dvh - 24px);
       background: #111b21;
-      border-radius: 12px;
+      border-radius: 14px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-      padding: 20px;
+      padding: 18px;
       border: 1px solid #222e35;
+      display: flex;
+      flex-direction: column;
+    }
+    #screen-main { flex: 1; display: flex; flex-direction: column; }
+    @media (max-width: 640px) {
+      body { padding: 0; }
+      .container {
+        max-width: 100%;
+        min-height: 100dvh;
+        border-radius: 0;
+        border: none;
+        padding: 12px;
+        padding-top: max(12px, env(safe-area-inset-top));
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+      }
+      .msg-box { height: 52dvh !important; }
+      .nav-btn { font-size: 12px !important; padding: 10px 6px !important; min-width: 64px !important; }
     }
     h1 { font-size: 22px; color: #25d366; text-align: center; margin-top: 0; }
     h2 { font-size: 14px; color: #aebac1; text-align: center; margin-bottom: 16px; }
@@ -149,12 +180,12 @@
 
 <div class="container" role="main">
   <div id="sr-announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
-  <audio id="remoteAudio" autoplay playsinline class="hidden"></audio>
+  <audio id="remoteAudio" autoplay playsinline webkit-playsinline class="hidden"></audio>
 
   <!-- 1. LOGIN SCREEN -->
   <div id="screen-login">
     <h1>Accessible Messenger</h1>
-    <h2>Universal Web Client (v4.4.0) — Direct Firebase SSE + Native WebRTC</h2>
+    <h2>Universal App (v4.10.0) — Android, iPhone, iPad, Windows, Mac &amp; Linux</h2>
 
     <label for="username">Username</label>
     <input type="text" id="username" placeholder="e.g. John" autocomplete="username">
@@ -167,6 +198,7 @@
 
     <button class="btn-green" onclick="onLogin(false)">Login</button>
     <button class="btn-teal" onclick="onLogin(true)">Create New Account</button>
+    <button id="btn-install-login" class="btn-gray hidden" onclick="promptInstallApp()">Install App on This Device</button>
     <button class="btn-gray" onclick="openInfoModal('guide')">User Guide, Changelog &amp; About</button>
   </div>
 
@@ -196,6 +228,7 @@
       <button id="tab-users" class="nav-btn" role="tab" onclick="switchTab('users')">Users</button>
       <button id="tab-help" class="nav-btn" role="tab" onclick="openInfoModal('guide')">Help &amp; About</button>
       <button id="tab-turn" class="nav-btn" role="tab" onclick="openTurnSettings()">TURN Setup</button>
+      <button id="btn-install-main" class="nav-btn hidden" onclick="promptInstallApp()">Install App</button>
     </div>
 
     <!-- HOME / RECENT CHATS -->
@@ -304,8 +337,8 @@
 </div>
 
 <script>
-  const APP_VERSION = "4.4.0";
-  const APP_VERSION_CODE = 92;
+  const APP_VERSION = "4.10.0";
+  const APP_VERSION_CODE = 105;
   const FIREBASE_DB = "https://messages-server-f2a99-default-rtdb.asia-southeast1.firebasedatabase.app";
   const WORKER_URL = "https://messages.vistudio247.workers.dev";
 
@@ -559,6 +592,7 @@
       }
 
       currentUser = { name: (existing && existing.name) || u, online: true };
+      localStorage.setItem("am_saved_user", currentUser.name);
       await updatePresence(true);
       document.getElementById("header-user").innerText = `Accessible Messenger (${currentUser.name})`;
       document.getElementById("screen-login").classList.add("hidden");
@@ -578,6 +612,7 @@
   }
 
   function onLogout() {
+    localStorage.removeItem("am_saved_user");
     updatePresence(false);
     currentUser = { name: "", online: false };
     stopRingtone();
@@ -882,7 +917,10 @@
       navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
         recChunks = [];
         recStartMs = Date.now();
-        mediaRecorder = new MediaRecorder(stream);
+        const mimeOpt = MediaRecorder.isTypeSupported("audio/mp4")
+          ? { mimeType: "audio/mp4" }
+          : (MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? { mimeType: "audio/webm;codecs=opus" } : undefined);
+        mediaRecorder = mimeOpt ? new MediaRecorder(stream, mimeOpt) : new MediaRecorder(stream);
         mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
         mediaRecorder.onstop = () => {
           stream.getTracks().forEach(t => t.stop());
@@ -1221,6 +1259,48 @@
     });
     announce(`${titles[key]} loaded. Use Tab or arrow keys to read line by line.`);
   }
+
+  // --- Universal PWA Install + Service Worker + Auto-Restore Login ---
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const b1 = document.getElementById("btn-install-login");
+    const b2 = document.getElementById("btn-install-main");
+    if (b1) b1.classList.remove("hidden");
+    if (b2) b2.classList.remove("hidden");
+  });
+  async function promptInstallApp() {
+    if (!deferredInstallPrompt) {
+      announce("On iPhone or iPad, tap Share then Add to Home Screen.");
+      return;
+    }
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice.catch(() => {});
+    deferredInstallPrompt = null;
+    const b1 = document.getElementById("btn-install-login");
+    const b2 = document.getElementById("btn-install-main");
+    if (b1) b1.classList.add("hidden");
+    if (b2) b2.classList.add("hidden");
+  }
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+  // Auto-restore saved session so mobile/desktop PWA stays logged in until explicit Logout
+  window.addEventListener("DOMContentLoaded", () => {
+    const saved = (localStorage.getItem("am_saved_user") || "").trim();
+    if (saved) {
+      currentUser = { name: saved, online: true };
+      document.getElementById("header-user").innerText = `Accessible Messenger (${saved})`;
+      document.getElementById("screen-login").classList.add("hidden");
+      document.getElementById("screen-main").classList.remove("hidden");
+      updatePresence(true);
+      startRealtimeStreams();
+      switchTab("home");
+    }
+  });
 </script>
 </body>
 </html>
