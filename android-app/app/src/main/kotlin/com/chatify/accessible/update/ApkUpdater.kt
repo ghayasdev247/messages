@@ -27,27 +27,33 @@ class ApkUpdater(private val context: Context) {
         .retryOnConnectionFailure(true)
         .build()
 
-    private val updatesDir: File by lazy {
-        File(context.cacheDir, "updates").apply { if (!exists()) mkdirs() }
+    private fun resolveUpdatesDir(): File {
+        val primary = File(context.filesDir, "updates")
+        if (primary.exists() || primary.mkdirs()) return primary
+        val fallback = File(context.cacheDir, "updates")
+        if (fallback.exists() || fallback.mkdirs()) return fallback
+        return context.filesDir
     }
 
     /**
-     * Downloads the APK from [url] into cache/updates/ with automatic retry and
-     * ZIP/APK magic-byte validation. Reports progress 0..100.
+     * Downloads the APK from [url] into files/updates/ (with cache/updates/ fallback)
+     * with automatic retry and ZIP/APK magic-byte validation. Reports progress 0..100.
      */
     suspend fun downloadApk(
         url: String,
         onProgress: (percent: Int) -> Unit
     ): File = withContext(Dispatchers.IO) {
-        if (!updatesDir.exists()) updatesDir.mkdirs()
-        // Remove stale temp APKs
-        updatesDir.listFiles()?.forEach { old ->
-            if (old.name.endsWith(".apk")) runCatching { old.delete() }
+        // Remove stale temp APKs from both filesDir and cacheDir
+        listOf(File(context.filesDir, "updates"), File(context.cacheDir, "updates")).forEach { dir ->
+            dir.listFiles()?.forEach { old ->
+                if (old.name.endsWith(".apk")) runCatching { old.delete() }
+            }
         }
 
         var lastError: Exception? = null
         for (attempt in 1..3) {
-            val targetFile = File(updatesDir, "am_update_${System.currentTimeMillis()}.apk")
+            val dir = resolveUpdatesDir()
+            val targetFile = File(dir, "am_update_${System.currentTimeMillis()}.apk")
             try {
                 val request = Request.Builder()
                     .url(url)
@@ -66,6 +72,9 @@ class ApkUpdater(private val context: Context) {
                     val body = response.body ?: throw IllegalStateException("Empty response body")
                     totalBytes = body.contentLength()
 
+                    targetFile.parentFile?.let { parent ->
+                        if (!parent.exists()) parent.mkdirs()
+                    }
                     body.byteStream().use { input ->
                         FileOutputStream(targetFile).use { output ->
                             val buffer = ByteArray(32 * 1024)
