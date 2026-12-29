@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Accessible Messenger - Universal Web Client (v3.14.8)</title>
+  <title>Accessible Messenger — Universal Web Client (v4.4.0)</title>
   <style>
     * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: #0c1317;
       color: #e9edef;
       margin: 0;
@@ -17,7 +17,7 @@
     }
     .container {
       width: 100%;
-      max-width: 640px;
+      max-width: 680px;
       background: #111b21;
       border-radius: 12px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
@@ -25,9 +25,9 @@
       border: 1px solid #222e35;
     }
     h1 { font-size: 22px; color: #25d366; text-align: center; margin-top: 0; }
-    h2 { font-size: 15px; color: #8696a0; text-align: center; margin-bottom: 16px; }
+    h2 { font-size: 14px; color: #aebac1; text-align: center; margin-bottom: 16px; }
     .hidden { display: none !important; }
-    label { font-weight: bold; display: block; margin-top: 12px; font-size: 14px; color: #aebac1; }
+    label { font-weight: bold; display: block; margin-top: 12px; font-size: 14px; color: #cfd8dc; }
     input[type="text"], input[type="password"] {
       width: 100%;
       padding: 12px 14px;
@@ -38,32 +38,29 @@
       background-color: #202c33;
       color: #fff;
     }
-    input[type="text"]:focus, input[type="password"]:focus {
-      border-color: #25d366;
-      outline: 2px solid #25d366;
+    input:focus, button:focus, [tabindex="0"]:focus {
+      outline: 3px solid #ffd54f;
+      outline-offset: 2px;
     }
     button {
       width: 100%;
       padding: 12px;
       margin-top: 10px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: bold;
       color: #fff;
       border: none;
       border-radius: 8px;
       cursor: pointer;
-      transition: opacity 0.2s;
     }
-    button:hover { opacity: 0.9; }
-    button:focus { outline: 3px solid #ffd54f; }
+    button:hover { opacity: 0.92; }
     .btn-green { background-color: #00a884; }
-    .btn-teal { background-color: #008069; }
-    .btn-red { background-color: #ea0038; }
+    .btn-teal { background-color: #075e54; }
+    .btn-red { background-color: #d32f2f; }
     .btn-gray { background-color: #374248; }
-    .btn-gold { background-color: #ffb300; color: #000; }
-    
     .nav-bar {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
       margin-bottom: 14px;
       border-bottom: 1px solid #222e35;
@@ -71,20 +68,17 @@
     }
     .nav-btn {
       flex: 1;
-      padding: 10px;
+      min-width: 90px;
+      padding: 10px 8px;
       margin-top: 0;
       font-size: 13px;
       background: #202c33;
-      color: #8696a0;
+      color: #cfd8dc;
       border-radius: 6px;
     }
-    .nav-btn.active {
-      background: #00a884;
-      color: #fff;
-    }
-
+    .nav-btn.active { background: #00a884; color: #fff; }
     .msg-box {
-      height: 380px;
+      height: 360px;
       border: 1px solid #222e35;
       overflow-y: auto;
       padding: 12px;
@@ -99,10 +93,7 @@
       border-radius: 8px;
       border-left: 4px solid #00a884;
     }
-    .msg-card.me {
-      border-left: 4px solid #25d366;
-      background: #005c4b;
-    }
+    .msg-card.me { border-left-color: #25d366; background: #005c4b; }
     .msg-sender {
       font-weight: bold;
       font-size: 13px;
@@ -111,27 +102,19 @@
       display: flex;
       justify-content: space-between;
     }
-    .msg-sender.me { color: #aebac1; }
     .msg-text { font-size: 15px; color: #e9edef; word-wrap: break-word; }
-    .user-list-item {
+    .list-item {
       padding: 12px 14px;
-      border-bottom: 1px solid #222e35;
       cursor: pointer;
       font-size: 15px;
-      font-weight: bold;
       background: #202c33;
-      margin-bottom: 4px;
-      border-radius: 6px;
+      margin-bottom: 6px;
+      border-radius: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      border: 1px solid #2a3942;
     }
-    .user-list-item:focus {
-      outline: 3px solid #25d366;
-      background: #111b21;
-    }
-    
-    /* Call Modal Banner */
     .call-banner {
       background: #182229;
       border: 2px solid #25d366;
@@ -140,898 +123,1016 @@
       margin-bottom: 14px;
       text-align: center;
     }
-    .call-title { font-size: 16px; font-weight: bold; color: #25d366; margin-bottom: 4px; }
-    .call-status-sub { font-size: 13px; color: #8696a0; margin-bottom: 4px; }
-    .call-timer { font-size: 16px; color: #ffd54f; font-weight: bold; }
+    .call-title { font-size: 16px; font-weight: bold; color: #25d366; }
+    .call-sub { font-size: 13px; color: #cfd8dc; margin-top: 4px; }
+    .call-timer { font-size: 18px; color: #ffd54f; font-weight: bold; margin-top: 4px; }
     .call-actions { display: flex; gap: 8px; margin-top: 10px; }
-
+    .row { display: flex; gap: 6px; align-items: center; }
+    .composer-row input { margin-top: 0; }
+    .composer-row button { width: auto; margin-top: 0; padding: 12px 14px; }
+    .status-online { color: #25d366; font-size: 13px; font-weight: bold; }
+    .status-offline { color: #8696a0; font-size: 13px; }
+    .error-text { color: #ff6b6b; font-size: 14px; margin-top: 10px; font-weight: bold; }
     .sr-only { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: flex; align-items: center; justify-content: center; z-index: 9999;
+    }
+    .modal-card {
+      background: #111b21; border: 2px solid #00a884; border-radius: 12px;
+      padding: 20px; max-width: 540px; width: 92%; max-height: 85vh;
+      display: flex; flex-direction: column;
+    }
   </style>
 </head>
 <body>
 
 <div class="container" role="main">
-
-  <!-- Screen Reader Live Announcer Region -->
   <div id="sr-announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+  <audio id="remoteAudio" autoplay playsinline class="hidden"></audio>
 
   <!-- 1. LOGIN SCREEN -->
   <div id="screen-login">
     <h1>Accessible Messenger</h1>
-    <h2>Universal Web Client (v3.11.3)</h2>
+    <h2>Universal Web Client (v4.4.0) — Direct Firebase SSE + Native WebRTC</h2>
 
-    <label for="username">Enter Your Alias / Username</label>
-    <input type="text" id="username" placeholder="e.g. John" aria-label="Username edit box">
+    <label for="username">Username</label>
+    <input type="text" id="username" placeholder="e.g. John" autocomplete="username">
 
-    <label for="password">Enter Account Password (Optional)</label>
-    <input type="password" id="password" placeholder="Password" aria-label="Password edit box">
+    <label for="password">Password</label>
+    <input type="password" id="password" placeholder="Enter password" autocomplete="current-password"
+           onkeydown="if(event.key==='Enter') onLogin(false)">
 
-    <button id="btn-login" class="btn-green" onclick="onLogin()">Connect to Accessible Messenger</button>
+    <div id="login-error" class="error-text hidden" role="alert"></div>
+
+    <button class="btn-green" onclick="onLogin(false)">Login</button>
+    <button class="btn-teal" onclick="onLogin(true)">Create New Account</button>
+    <button class="btn-gray" onclick="openInfoModal('guide')">User Guide, Changelog &amp; About</button>
   </div>
 
-  <!-- 2. MAIN APP VIEW -->
+  <!-- 2. MAIN APP -->
   <div id="screen-main" class="hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h1 style="font-size:18px; margin:0; text-align:left;">Accessible Messenger</h1>
-      <button style="width:auto; margin:0; padding:6px 12px; font-size:12px;" class="btn-red" onclick="onLogout()">Logout</button>
+    <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+      <h1 style="font-size:18px; margin:0; text-align:left;" id="header-user">Accessible Messenger</h1>
+      <button class="btn-red" style="width:auto; margin:0; padding:6px 14px;" onclick="onLogout()">Logout</button>
     </div>
 
-    <!-- Active Call Banner (if in call) -->
-    <div id="active-call-box" class="call-banner hidden">
-      <div id="call-box-title" class="call-title">📞 Voice Call Connected</div>
-      <div id="call-box-sub" class="call-status-sub">⚡ Real-Time Audio Streaming Active</div>
+    <!-- Active WebRTC Call Banner -->
+    <div id="active-call-box" class="call-banner hidden" role="region" aria-label="Active voice call">
+      <div id="call-box-title" class="call-title">Voice Call</div>
+      <div id="call-box-sub" class="call-sub">Connecting...</div>
       <div id="call-box-timer" class="call-timer">00:00</div>
       <div class="call-actions">
-        <button id="btn-call-mute" class="btn-gray" onclick="toggleCallMute()">🎤 Mic On</button>
-        <button class="btn-red" onclick="endCurrentCall()">🔴 End Call</button>
+        <button id="btn-call-mute" class="btn-gray" onclick="toggleCallMute()">Mute Mic</button>
+        <button class="btn-red" onclick="endActiveCall(true)">End Call</button>
       </div>
     </div>
 
-    <!-- Navigation Bar -->
-    <div class="nav-bar" role="tablist">
-      <button id="tab-public" class="nav-btn active" role="tab" aria-selected="true" onclick="switchTab('public')">🌐 Public Feed</button>
-      <button id="tab-users" class="nav-btn" role="tab" aria-selected="false" onclick="switchTab('users')">👥 Online Users</button>
-      <button id="tab-chat" class="nav-btn" role="tab" aria-selected="false" onclick="switchTab('chat')">💬 Private Chat</button>
+    <!-- Navigation -->
+    <div class="nav-bar" role="tablist" aria-label="Main navigation">
+      <button id="tab-home" class="nav-btn active" role="tab" onclick="switchTab('home')">Home</button>
+      <button id="tab-lounge" class="nav-btn" role="tab" onclick="switchTab('lounge')">Lounge</button>
+      <button id="tab-public" class="nav-btn" role="tab" onclick="switchTab('public')">Public</button>
+      <button id="tab-users" class="nav-btn" role="tab" onclick="switchTab('users')">Users</button>
+      <button id="tab-help" class="nav-btn" role="tab" onclick="openInfoModal('guide')">Help &amp; About</button>
     </div>
 
-    <!-- TAB 1: PUBLIC FEED -->
-    <div id="view-public">
-      <div style="display:flex; gap:8px; margin-bottom:8px;">
-        <button class="btn-gold" style="margin:0; font-size:13px;" onclick="startStageCall()">🎙️ Join Public Voice Stage</button>
-        <button class="btn-gray" style="margin:0; font-size:13px; width:auto;" onclick="fetchPublicFeed()">🔄 Refresh</button>
+    <!-- HOME / RECENT CHATS -->
+    <div id="view-home">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <h2 style="margin:0; color:#25d366;">Recent Chats (Inbox)</h2>
+        <button class="btn-gray" style="width:auto; margin:0; padding:6px 12px;" onclick="fetchInbox()">Refresh</button>
       </div>
-      <div id="public-msg-box" class="msg-box" role="log" aria-label="Public feed message list" tabindex="0"></div>
-      <div style="display:flex; gap:6px;">
-        <input type="text" id="public-input" placeholder="Type public message..." aria-label="Public message input" onkeypress="if(event.key==='Enter') postPublicMessage()">
-        <button id="btn-voice-pub" class="btn-gray" style="width:auto; margin:0; padding:0 12px;" onclick="toggleRecord('public')">🎙️</button>
-        <button class="btn-green" style="width:auto; margin:0; padding:0 16px;" onclick="postPublicMessage()">Send</button>
+      <div id="inbox-list-box" style="max-height:380px; overflow-y:auto;" role="list" aria-label="Recent conversations"></div>
+    </div>
+
+    <!-- LOUNGE / GROUPS -->
+    <div id="view-lounge" class="hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <h2 style="margin:0; color:#25d366;">Community Lounge Groups</h2>
+        <div class="row">
+          <button class="btn-green" style="width:auto; margin:0; padding:6px 12px;" onclick="openCreateGroupModal()">+ New Group</button>
+          <button class="btn-gray" style="width:auto; margin:0; padding:6px 12px;" onclick="fetchGroups()">Refresh</button>
+        </div>
+      </div>
+      <div id="groups-list-box" style="max-height:380px; overflow-y:auto;" role="list" aria-label="Community groups"></div>
+    </div>
+
+    <!-- PUBLIC LOBBY -->
+    <div id="view-public" class="hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:4px;">
+        <h2 style="margin:0; color:#25d366;">Global Public Lobby</h2>
+        <button class="btn-gray" style="width:auto; margin:0; padding:6px 12px;" onclick="fetchPublicFeed()">Refresh</button>
+      </div>
+      <div id="public-msg-box" class="msg-box" role="log" aria-label="Public lobby messages" tabindex="0"></div>
+      <div class="row composer-row">
+        <input type="text" id="public-input" placeholder="Type public message..." aria-label="Public message input"
+               onkeydown="if(event.key==='Enter') sendPublicText()">
+        <button id="btn-voice-public" class="btn-gray" aria-label="Record public voice note" onclick="toggleRecord('public')">Mic</button>
+        <button class="btn-green" onclick="sendPublicText()">Send</button>
       </div>
     </div>
 
-    <!-- TAB 2: ONLINE USERS DIRECTORY -->
+    <!-- USERS DIRECTORY -->
     <div id="view-users" class="hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h2 style="margin:0; font-size:15px; color:#25d366;">Active Online Directory</h2>
-        <button class="btn-gray" style="width:auto; margin:0; padding:6px 12px; font-size:12px;" onclick="fetchOnlineUsers()">🔄 Refresh</button>
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <h2 style="margin:0; color:#25d366;">Registered Users Directory</h2>
+        <button class="btn-gray" style="width:auto; margin:0; padding:6px 12px;" onclick="fetchDirectory()">Refresh</button>
       </div>
-      <div id="users-list-box" style="height:380px; overflow-y:auto;" role="list" aria-label="Online users directory" tabindex="0"></div>
+      <input type="text" id="user-search" placeholder="Search users..." aria-label="Search users" oninput="renderDirectory()" style="margin-bottom:10px;">
+      <div id="users-list-box" style="max-height:340px; overflow-y:auto;" role="list" aria-label="Registered users"></div>
     </div>
 
-    <!-- TAB 3: PRIVATE CHAT -->
+    <!-- PRIVATE / GROUP CHAT -->
     <div id="view-chat" class="hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h2 id="txt-chat-target" style="margin:0; font-size:15px; color:#25d366;">Private Chat</h2>
-        <button id="btn-call-user" class="btn-green" style="width:auto; margin:0; padding:6px 14px; font-size:13px;" onclick="callCurrentTarget()">📞 Voice Call</button>
+      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+        <button class="btn-gray" style="width:auto; margin:0; padding:6px 12px;" onclick="closeChatView()">Back</button>
+        <h2 id="txt-chat-title" style="margin:0; color:#25d366; flex:1;">Chat</h2>
+        <button id="btn-call-peer" class="btn-green" style="width:auto; margin:0; padding:6px 14px;" onclick="startOutgoingCall()">Call (WebRTC)</button>
       </div>
-      <div id="private-msg-box" class="msg-box" role="log" aria-label="Private message thread" tabindex="0"></div>
-      <div style="display:flex; gap:6px;">
-        <input type="text" id="private-input" placeholder="Type private message..." aria-label="Private message input" onkeypress="if(event.key==='Enter') postPrivateMessage()">
-        <button id="btn-voice-priv" class="btn-gray" style="width:auto; margin:0; padding:0 12px;" onclick="toggleRecord('private')">🎙️</button>
-        <button class="btn-green" style="width:auto; margin:0; padding:0 16px;" onclick="postPrivateMessage()">Send</button>
+      <div id="chat-msg-box" class="msg-box" role="log" aria-label="Conversation messages" tabindex="0"></div>
+      <div class="row composer-row">
+        <input type="text" id="chat-input" placeholder="Type message..." aria-label="Chat message input"
+               onkeydown="if(event.key==='Enter') sendChatText()">
+        <button id="btn-voice-chat" class="btn-gray" aria-label="Record voice note" onclick="toggleRecord('chat')">Mic</button>
+        <button class="btn-green" onclick="sendChatText()">Send</button>
       </div>
     </div>
-
   </div>
-
 </div>
 
 <!-- Incoming Call Modal -->
-<div id="modal-incoming-call" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; z-index:9999;">
-  <div style="background:#111b21; border:2px solid #25d366; border-radius:12px; padding:24px; max-width:400px; width:90%; text-align:center;">
-    <h2 id="incoming-caller-txt" style="font-size:20px; color:#25d366; margin-top:0;">📞 Incoming Voice Call</h2>
-    <p style="color:#e9edef; font-size:16px;">User is calling you on Accessible Messenger Voice.</p>
-    <div style="display:flex; gap:10px; margin-top:20px;">
-      <button class="btn-green" onclick="acceptIncomingCall()">✅ Accept</button>
-      <button class="btn-red" onclick="declineIncomingCall()">❌ Decline</button>
+<div id="modal-incoming-call" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="incoming-caller-txt">
+  <div class="modal-card" style="text-align:center;">
+    <h2 id="incoming-caller-txt" style="font-size:20px; color:#25d366; margin-top:0;">Incoming Voice Call</h2>
+    <p id="incoming-call-sub" style="color:#e9edef;">Someone is calling you on WebRTC Audio.</p>
+    <div class="row" style="margin-top:16px;">
+      <button class="btn-green" onclick="acceptIncomingCall()">Accept</button>
+      <button class="btn-red" onclick="declineIncomingCall()">Decline</button>
     </div>
+  </div>
+</div>
+
+<!-- Create Group Modal -->
+<div id="modal-create-group" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h2 style="font-size:18px; color:#25d366; margin-top:0;">Create Community Group</h2>
+    <label for="group-name">Group Name</label>
+    <input type="text" id="group-name" placeholder="e.g. Blind Tech Talk">
+    <label for="group-desc">Description</label>
+    <input type="text" id="group-desc" placeholder="Topic or purpose">
+    <div class="row" style="margin-top:14px;">
+      <button class="btn-green" onclick="submitCreateGroup()">Create</button>
+      <button class="btn-gray" onclick="closeCreateGroupModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Accessible Line-by-Line Info Modal -->
+<div id="modal-accessible-info" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h2 id="info-modal-title" style="font-size:18px; color:#25d366; margin-top:0;">Information</h2>
+    <div class="row" style="margin-bottom:10px;">
+      <button class="nav-btn" onclick="renderInfoTab('guide')">User Guide</button>
+      <button class="nav-btn" onclick="renderInfoTab('changelog')">Changelog</button>
+      <button class="nav-btn" onclick="renderInfoTab('about')">About</button>
+    </div>
+    <div id="info-modal-list" style="flex:1; overflow-y:auto; border:1px solid #222e35; border-radius:8px; padding:8px; background:#0b141a;" role="list" tabindex="0"></div>
+    <button class="btn-green" onclick="closeInfoModal()">Close</button>
   </div>
 </div>
 
 <script>
-  const BACKEND_URL = "https://messages.vistudio247.workers.dev";
+  const APP_VERSION = "4.4.0";
+  const APP_VERSION_CODE = 92;
+  const FIREBASE_DB = "https://messages-server-f2a99-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const WORKER_URL = "https://messages.vistudio247.workers.dev";
+
+  const RTC_CONFIG = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "stun:stun2.l.google.com:19302" },
+      { urls: "stun:stun.relay.metered.ca:80" },
+      { urls: "turn:openrelay.metered.ca:80", username: "openrelay", credential: "openrelay" },
+      { urls: "turn:openrelay.metered.ca:443", username: "openrelay", credential: "openrelay" },
+      { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelay", credential: "openrelay" }
+    ]
+  };
+
   let currentUser = { name: "", online: false };
-  let currentTab = "public";
-  let currentChatTarget = "";
+  let activeTab = "home";
+  let activeChatMode = ""; // "private" or "group"
+  let activePeer = "";
+  let activeGroup = null;
 
-  let publicMessages = [];
-  let privateMessages = [];
-  let lastPublicTs = 0;
-  let lastPrivateTs = 0;
+  let directoryUsers = [];
+  let inboxSeenTs = {};
+  let inboxSeeded = false;
 
-  let pollInterval = null;
-  let signalInterval = null;
+  // SSE streams
+  let inboxSource = null;
+  let callSignalSource = null;
+  let publicSource = null;
+  let chatSource = null;
+  let presenceTimer = null;
+
+  // Recording state
   let isRecording = false;
   let mediaRecorder = null;
-  let audioChunks = [];
+  let recChunks = [];
+  let recStartMs = 0;
 
-  // Call Engine State
+  // WebRTC Call state
+  let pc = null;
+  let localStream = null;
   let isCallActive = false;
-  let activeCallRoomId = "";
-  let activeCallType = ""; // "public", "private"
-  let activeCallTimer = 0;
-  let callTimerInterval = null;
+  let callRoomId = "";
+  let callPeerName = "";
   let isCallMuted = false;
-  let pendingIncomingCall = null;
-  let callMediaStream = null;
-  let callRecorder = null;
-  let callAudioLoopInterval = null;
-  let callStatusLoopInterval = null;
-  let lastPlayedAudioSeq = 0;
-  let isCallChunkSending = false;
+  let callTimerInt = null;
+  let callSeconds = 0;
+  let rtcPollInt = null;
+  let hasRemoteDesc = false;
+  let candidateQueue = [];
+  let processedSignals = new Set();
+  let pendingCall = null;
+  let ringtoneInt = null;
+  let audioCtx = null;
 
+  function cleanKey(name) {
+    return (name || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+  }
+  function chatRoomId(a, b) {
+    const u1 = (a || "").trim().toLowerCase();
+    const u2 = (b || "").trim().toLowerCase();
+    return u1 < u2 ? `${u1}_${u2}` : `${u2}_${u1}`;
+  }
+  function chatPath(a, b) {
+    return `data/chats/${chatRoomId(a, b)}`;
+  }
+  function groupMsgPath(id) {
+    return `data/groups/${id}_messages`;
+  }
+  function nowTimeLabel() {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  function nowSec() {
+    return Math.floor(Date.now() / 1000);
+  }
+  function escapeHtml(text) {
+    const d = document.createElement("div");
+    d.innerText = text == null ? "" : String(text);
+    return d.innerHTML;
+  }
   function announce(msg) {
     const el = document.getElementById("sr-announcer");
-    if (el) el.innerText = msg;
+    if (el) { el.innerText = ""; setTimeout(() => { el.innerText = msg; }, 20); }
   }
 
-  function isSenderMe(sender) {
-    if (!sender || !currentUser.name) return false;
-    const s1 = sender.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const s2 = currentUser.name.toLowerCase().replace(/[^a-z0-9]/g, "");
-    return (s1 !== "" && s1 === s2);
+  // --- Web Audio API Chimes (zero external files needed) ---
+  function ensureAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  }
+  function playTone(freq, startOffset, dur, gainVal) {
+    try {
+      ensureAudioCtx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      const t = audioCtx.currentTime + startOffset;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(gainVal, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch (_) {}
+  }
+  function playMessageChime() {
+    playTone(659.25, 0.0, 0.22, 0.15);
+    playTone(987.77, 0.11, 0.32, 0.18);
+  }
+  function startRingtone() {
+    stopRingtone();
+    const playBar = () => {
+      playTone(523.25, 0.0, 0.3, 0.15);
+      playTone(659.25, 0.2, 0.3, 0.15);
+      playTone(783.99, 0.4, 0.4, 0.15);
+      playTone(1046.5, 0.65, 0.45, 0.15);
+    };
+    playBar();
+    ringtoneInt = setInterval(playBar, 2200);
+  }
+  function stopRingtone() {
+    if (ringtoneInt) { clearInterval(ringtoneInt); ringtoneInt = null; }
+  }
+  function showBrowserNotification(title, body) {
+    if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+      try { new Notification(title, { body }); } catch (_) {}
+    }
   }
 
-  // --- AUTH & LOGIN ---
-  async function onLogin() {
+  // --- Direct Firebase RTDB Helpers ---
+  async function fbGet(path) {
+    const r = await fetch(`${FIREBASE_DB}/${path}.json?t=${Date.now()}`);
+    if (!r.ok) return null;
+    const data = await r.json();
+    return data === null ? null : data;
+  }
+  async function fbPut(path, obj) {
+    return fetch(`${FIREBASE_DB}/${path}.json`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(obj)
+    });
+  }
+  async function fbPost(path, obj) {
+    return fetch(`${FIREBASE_DB}/${path}.json`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(obj)
+    });
+  }
+  async function fbDelete(path) {
+    return fetch(`${FIREBASE_DB}/${path}.json`, { method: "DELETE" });
+  }
+  function openSSE(path, onChange) {
+    try {
+      const es = new EventSource(`${FIREBASE_DB}/${path}.json`);
+      es.addEventListener("put", onChange);
+      es.addEventListener("patch", onChange);
+      return es;
+    } catch (_) { return null; }
+  }
+
+  function showLoginError(msg) {
+    const el = document.getElementById("login-error");
+    el.innerText = msg;
+    el.classList.remove("hidden");
+    announce(msg);
+  }
+
+  // --- AUTH ---
+  async function onLogin(isRegister) {
     const u = document.getElementById("username").value.trim();
     const p = document.getElementById("password").value.trim();
-    if (!u) {
-      announce("Please enter your username.");
-      document.getElementById("username").focus();
-      return;
+    document.getElementById("login-error").classList.add("hidden");
+    if (u.length < 2) return showLoginError("Username must be at least 2 characters.");
+    if (p.length < 3) return showLoginError("Password must be at least 3 characters.");
+    ensureAudioCtx();
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
     }
 
-    announce("Connecting to server...");
+    announce("Connecting to Firebase...");
     try {
-      const res = await fetch(`${BACKEND_URL}/api/heartbeat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: u, password: p })
-      });
-      const data = await res.json();
-      if (data && data.success) {
-        currentUser.name = u;
-        currentUser.online = true;
-        document.getElementById("screen-login").classList.add("hidden");
-        document.getElementById("screen-main").classList.remove("hidden");
-        announce(`Connected successfully as ${u}!`);
-        startBackgroundLoops();
-        fetchPublicFeed();
-      } else {
-        announce(data.message || "Login failed.");
+      const maint = await fbGet("data/maintenance");
+      if (maint && maint.active) {
+        return showLoginError("Maintenance Mode: " + (maint.message || "Server under maintenance."));
       }
-    } catch(e) {
-      announce("Connection error. Please try again.");
+
+      const key = cleanKey(u);
+      const existing = await fbGet(`data/all_users/${key}`);
+      if (existing && existing.ban_until && Number(existing.ban_until) > nowSec()) {
+        return showLoginError("Account is banned. Reason: " + (existing.ban_reason || "Violation of rules."));
+      }
+
+      if (isRegister) {
+        if (existing) return showLoginError("Username already exists. Please login.");
+        await fbPut(`data/all_users/${key}`, { name: u, password: p, last_seen: nowSec(), status: "Online", bio: "Accessible Messenger Web User" });
+      } else {
+        if (existing && existing.password && existing.password !== p) {
+          return showLoginError("Incorrect password.");
+        }
+        if (!existing) {
+          await fbPut(`data/all_users/${key}`, { name: u, password: p, last_seen: nowSec(), status: "Online", bio: "Accessible Messenger Web User" });
+        }
+      }
+
+      currentUser = { name: (existing && existing.name) || u, online: true };
+      await updatePresence(true);
+      document.getElementById("header-user").innerText = `Accessible Messenger (${currentUser.name})`;
+      document.getElementById("screen-login").classList.add("hidden");
+      document.getElementById("screen-main").classList.remove("hidden");
+      announce(`Welcome ${currentUser.name}. Connected.`);
+      startRealtimeStreams();
+      switchTab("home");
+    } catch (e) {
+      showLoginError("Connection failed. Please check internet.");
     }
+  }
+
+  async function updatePresence(online) {
+    if (!currentUser.name) return;
+    const key = cleanKey(currentUser.name);
+    await fbPut(`data/online_users/${key}`, { name: currentUser.name, last_seen: nowSec(), status: online ? "Online" : "Offline" }).catch(() => {});
   }
 
   function onLogout() {
-    currentUser.online = false;
-    if (pollInterval) clearInterval(pollInterval);
-    if (signalInterval) clearInterval(signalInterval);
-    if (isCallActive) endCurrentCall();
+    updatePresence(false);
+    currentUser = { name: "", online: false };
+    stopRingtone();
+    endActiveCall(false);
+    [inboxSource, callSignalSource, publicSource, chatSource].forEach(s => { if (s) s.close(); });
+    inboxSource = callSignalSource = publicSource = chatSource = null;
+    if (presenceTimer) clearInterval(presenceTimer);
     document.getElementById("screen-main").classList.add("hidden");
     document.getElementById("screen-login").classList.remove("hidden");
     announce("Logged out.");
   }
 
-  // --- NAVIGATION ---
+  // --- REAL-TIME SSE STREAMS (0-data idle!) ---
+  function startRealtimeStreams() {
+    const myKey = cleanKey(currentUser.name);
+    if (presenceTimer) clearInterval(presenceTimer);
+    presenceTimer = setInterval(() => updatePresence(true), 30000);
+
+    // 1. Inbox SSE (Recent Chats + Instant Message Notifications)
+    inboxSeeded = false;
+    inboxSeenTs = {};
+    if (inboxSource) inboxSource.close();
+    inboxSource = openSSE(`data/inbox/${myKey}`, () => fetchInbox(true));
+    fetchInbox(false);
+
+    // 2. Call Signal SSE (Instant WebRTC Incoming Call Ringing)
+    if (callSignalSource) callSignalSource.close();
+    callSignalSource = openSSE(`data/call_signals/${myKey}`, async () => {
+      const sig = await fbGet(`data/call_signals/${myKey}`);
+      if (sig) handleIncomingSignal(sig);
+    });
+
+    // 3. Public Lobby SSE
+    if (publicSource) publicSource.close();
+    publicSource = openSSE("data/public_feed", () => {
+      if (activeTab === "public") fetchPublicFeed();
+    });
+  }
+
+  // --- TABS ---
   function switchTab(tab) {
-    currentTab = tab;
-    document.getElementById("view-public").classList.add("hidden");
-    document.getElementById("view-users").classList.add("hidden");
-    document.getElementById("view-chat").classList.add("hidden");
+    activeTab = tab;
+    ["home", "lounge", "public", "users", "chat"].forEach(t => {
+      const el = document.getElementById(`view-${t}`);
+      if (el) el.classList.add("hidden");
+    });
+    ["home", "lounge", "public", "users"].forEach(t => {
+      const b = document.getElementById(`tab-${t}`);
+      if (b) b.classList.toggle("active", t === tab);
+    });
+    document.getElementById(`view-${tab}`).classList.remove("hidden");
 
-    document.getElementById("tab-public").classList.remove("active");
-    document.getElementById("tab-users").classList.remove("active");
-    document.getElementById("tab-chat").classList.remove("active");
-
-    if (tab === "public") {
-      document.getElementById("view-public").classList.remove("hidden");
-      document.getElementById("tab-public").classList.add("active");
-      fetchPublicFeed();
-    } else if (tab === "users") {
-      document.getElementById("view-users").classList.remove("hidden");
-      document.getElementById("tab-users").classList.add("active");
-      fetchOnlineUsers();
-    } else if (tab === "chat") {
-      document.getElementById("view-chat").classList.remove("hidden");
-      document.getElementById("tab-chat").classList.add("active");
-      if (currentChatTarget) fetchPrivateChat();
-    }
+    if (tab !== "chat" && chatSource) { chatSource.close(); chatSource = null; }
+    if (tab === "home") fetchInbox(false);
+    else if (tab === "lounge") fetchGroups();
+    else if (tab === "public") fetchPublicFeed();
+    else if (tab === "users") fetchDirectory();
   }
 
-  // --- DELTA SYNCING MESSAGES ---
-  async function fetchPublicFeed() {
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/public-feed?since_ts=${lastPublicTs}&limit=30`);
-      if (res.status === 200) {
-        const data = await res.json();
-        if (data && data.messages && data.messages.length > 0) {
-          data.messages.forEach(m => {
-            if (!publicMessages.some(x => x.id === m.id || (x.sender === m.sender && x.timestamp === m.timestamp))) {
-              publicMessages.push(m);
-            }
-          });
-          publicMessages.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-          lastPublicTs = publicMessages[publicMessages.length - 1].timestamp || 0;
-          renderPublicMessages();
+  // --- INBOX ---
+  async function fetchInbox(isLiveEvent) {
+    if (!currentUser.name) return;
+    const raw = await fbGet(`data/inbox/${cleanKey(currentUser.name)}`);
+    const box = document.getElementById("inbox-list-box");
+    const entries = raw ? Object.values(raw).filter(e => e && e.peer) : [];
+    entries.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+
+    if (isLiveEvent && inboxSeeded) {
+      entries.forEach(e => {
+        const k = cleanKey(e.peer);
+        const prev = inboxSeenTs[k] || 0;
+        const ts = Number(e.timestamp || 0);
+        if (ts > prev && (e.sender || "").toLowerCase() !== currentUser.name.toLowerCase()) {
+          inboxSeenTs[k] = ts;
+          playMessageChime();
+          const msgPreview = e.isVoice ? `Voice note (${e.duration || 0}s)` : (e.preview || "");
+          showBrowserNotification(`Message from ${e.sender || e.peer}`, msgPreview);
+          announce(`New message from ${e.sender || e.peer}: ${msgPreview}`);
+        } else if (ts > prev) {
+          inboxSeenTs[k] = ts;
         }
-      }
-    } catch(e) {}
+      });
+    } else {
+      entries.forEach(e => { inboxSeenTs[cleanKey(e.peer)] = Number(e.timestamp || 0); });
+      inboxSeeded = true;
+    }
+
+    if (entries.length === 0) {
+      box.innerHTML = `<div style="padding:20px; text-align:center; color:#8696a0;">No recent chats yet. Open Users tab to start a conversation.</div>`;
+      return;
+    }
+    box.innerHTML = "";
+    entries.forEach(e => {
+      const div = document.createElement("div");
+      div.className = "list-item";
+      div.tabIndex = 0;
+      div.setAttribute("role", "listitem");
+      const preview = e.isVoice ? `Voice note (${e.duration || 0}s)` : (e.preview || "");
+      div.innerHTML = `<div><strong>${escapeHtml(e.peer)}</strong><div style="font-size:13px; color:#aebac1;">${escapeHtml(preview)}</div></div><span style="font-size:12px; color:#8696a0;">${escapeHtml(e.time || "")}</span>`;
+      div.onclick = () => openPrivateChat(e.peer);
+      div.onkeydown = ev => { if (ev.key === "Enter") openPrivateChat(e.peer); };
+      box.appendChild(div);
+    });
   }
 
-  function renderPublicMessages() {
-    const box = document.getElementById("public-msg-box");
+  // --- DIRECTORY ---
+  async function fetchDirectory() {
+    const [allData, onData] = await Promise.all([fbGet("data/all_users"), fbGet("data/online_users")]);
+    const now = nowSec();
+    const onlineSet = new Set();
+    if (onData) {
+      Object.values(onData).forEach(u => {
+        if (u && u.name && (now - Number(u.last_seen || 0) <= 90) && u.status === "Online") {
+          onlineSet.add(u.name.trim().toLowerCase());
+        }
+      });
+    }
+    const me = currentUser.name.trim().toLowerCase();
+    const map = new Map();
+    if (allData) {
+      Object.values(allData).forEach(u => {
+        if (u && u.name) {
+          const clean = u.name.trim();
+          const low = clean.toLowerCase();
+          if (low && low !== me) map.set(low, { name: clean, online: onlineSet.has(low) });
+        }
+      });
+    }
+    directoryUsers = Array.from(map.values()).sort((a, b) => (a.online !== b.online ? (a.online ? -1 : 1) : a.name.localeCompare(b.name)));
+    renderDirectory();
+  }
+  function renderDirectory() {
+    const q = (document.getElementById("user-search").value || "").trim().toLowerCase();
+    const list = q ? directoryUsers.filter(u => u.name.toLowerCase().includes(q)) : directoryUsers;
+    const box = document.getElementById("users-list-box");
     box.innerHTML = "";
-    publicMessages.forEach(m => {
-      const isMe = (m.sender || "").toLowerCase() === currentUser.name.toLowerCase();
+    if (list.length === 0) {
+      box.innerHTML = `<div style="padding:20px; text-align:center; color:#8696a0;">No users found.</div>`;
+      return;
+    }
+    list.forEach(u => {
       const div = document.createElement("div");
-      div.className = `msg-card ${isMe ? 'me' : ''}`;
-      
-      let bodyHtml = `<div class="msg-sender ${isMe ? 'me' : ''}"><span>${escapeHtml(m.sender || 'User')}</span><span>${m.time || ''}</span></div>`;
-      if (m.isVoice || m.audio_id) {
-        bodyHtml += `<div class="msg-text">🎙️ Voice Note (${m.duration || 0}s) <button class="btn-green" style="width:auto; padding:4px 10px; font-size:12px; margin-left:8px;" onclick="playAudioVault('${m.audio_id}')">▶️ Play</button></div>`;
-      } else {
-        bodyHtml += `<div class="msg-text">${escapeHtml(m.text || '')}</div>`;
-      }
-      div.innerHTML = bodyHtml;
+      div.className = "list-item";
+      div.tabIndex = 0;
+      div.setAttribute("role", "listitem");
+      div.innerHTML = `<span>${escapeHtml(u.name)}</span><span class="${u.online ? "status-online" : "status-offline"}">${u.online ? "Online" : "Offline"}</span>`;
+      div.onclick = () => openPrivateChat(u.name);
+      div.onkeydown = ev => { if (ev.key === "Enter") openPrivateChat(u.name); };
       box.appendChild(div);
+    });
+  }
+
+  // --- GROUPS ---
+  async function fetchGroups() {
+    const data = await fbGet("data/groups");
+    const box = document.getElementById("groups-list-box");
+    box.innerHTML = "";
+    const list = data ? (Array.isArray(data) ? data : Object.entries(data).map(([k, v]) => (v && typeof v === "object" ? { id: v.id || k, ...v } : null))).filter(g => g && g.name) : [];
+    list.sort((a, b) => a.name.localeCompare(b.name));
+    if (list.length === 0) {
+      box.innerHTML = `<div style="padding:20px; text-align:center; color:#8696a0;">No groups yet. Click + New Group to create one.</div>`;
+      return;
+    }
+    list.forEach(g => {
+      const div = document.createElement("div");
+      div.className = "list-item";
+      div.tabIndex = 0;
+      div.setAttribute("role", "listitem");
+      div.innerHTML = `<div><strong>${escapeHtml(g.name)}</strong><div style="font-size:13px; color:#aebac1;">${escapeHtml(g.description || "Community Group")}</div></div>`;
+      div.onclick = () => openGroupChat(g);
+      div.onkeydown = ev => { if (ev.key === "Enter") openGroupChat(g); };
+      box.appendChild(div);
+    });
+  }
+  function openCreateGroupModal() { document.getElementById("modal-create-group").classList.remove("hidden"); }
+  function closeCreateGroupModal() { document.getElementById("modal-create-group").classList.add("hidden"); }
+  async function submitCreateGroup() {
+    const name = document.getElementById("group-name").value.trim();
+    const desc = document.getElementById("group-desc").value.trim() || "Community Lounge Group";
+    if (!name) return announce("Group name is required.");
+    const id = `grp_${Date.now()}`;
+    await fbPut(`data/groups/${id}`, { id, name, description: desc, creator: currentUser.name, admin: currentUser.name, members: [currentUser.name] });
+    document.getElementById("group-name").value = "";
+    document.getElementById("group-desc").value = "";
+    closeCreateGroupModal();
+    announce(`Group ${name} created.`);
+    fetchGroups();
+  }
+
+  // --- MESSAGES RENDERING ---
+  function renderMessages(containerId, rawData) {
+    const box = document.getElementById(containerId);
+    const list = rawData ? (Array.isArray(rawData) ? rawData : Object.values(rawData)).filter(m => m && typeof m === "object") : [];
+    list.sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+    box.innerHTML = "";
+    if (list.length === 0) {
+      box.innerHTML = `<div style="padding:20px; text-align:center; color:#8696a0;">No messages yet.</div>`;
+      return;
+    }
+    list.slice(-80).forEach(m => {
+      const isMe = (m.sender || "").toLowerCase() === currentUser.name.toLowerCase();
+      const card = document.createElement("div");
+      card.className = `msg-card ${isMe ? "me" : ""}`;
+      card.tabIndex = 0;
+      const head = `<div class="msg-sender"><span>${escapeHtml(isMe ? "You" : (m.sender || "User"))}</span><span>${escapeHtml(m.time || "")}</span></div>`;
+      let body = "";
+      if (m.isVoice && m.audio) {
+        const src = m.audio.startsWith("data:") ? m.audio : `data:audio/3gpp;base64,${m.audio}`;
+        body = `<div class="msg-text">Voice Note (${m.duration || 0}s)<br><audio controls src="${src}" style="width:100%; margin-top:6px;"></audio></div>`;
+      } else if (m.isVoice && m.audio_id) {
+        body = `<div class="msg-text">Voice Note (${m.duration || 0}s) <button class="btn-green" style="width:auto; padding:4px 10px; margin-left:6px;" onclick="playVaultAudio('${escapeHtml(m.audio_id)}')">Play</button></div>`;
+      } else {
+        body = `<div class="msg-text">${escapeHtml(m.text || "")}</div>`;
+      }
+      card.innerHTML = head + body;
+      box.appendChild(card);
     });
     box.scrollTop = box.scrollHeight;
   }
 
-  async function postPublicMessage() {
+  async function playVaultAudio(id) {
+    try {
+      const res = await fetch(`${WORKER_URL}/api/audio?id=${encodeURIComponent(id)}`);
+      const data = await res.json();
+      if (data && data.audio) { new Audio(data.audio).play().catch(() => {}); announce("Playing voice note."); }
+    } catch (_) { announce("Failed to play voice note."); }
+  }
+
+  async function fetchPublicFeed() {
+    renderMessages("public-msg-box", await fbGet("data/public_feed"));
+  }
+  async function sendPublicText() {
     const input = document.getElementById("public-input");
     const text = input.value.trim();
     if (!text) return;
     input.value = "";
-
-    const msgObj = {
-      sender: currentUser.name,
-      text: text,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      timestamp: Math.floor(Date.now() / 1000)
-    };
-
-    await fetch(`${BACKEND_URL}/api/public-feed`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(msgObj)
-    });
+    await fbPost("data/public_feed", { sender: currentUser.name, text, isVoice: false, time: nowTimeLabel(), timestamp: nowSec() });
+    announce("Sent to Public Lobby.");
     fetchPublicFeed();
-    announce("Message sent.");
   }
 
-  // --- ONLINE USERS ---
-  async function fetchOnlineUsers() {
-    try {
-      const FIREBASE_DB = "https://messages-server-f2a99-default-rtdb.asia-southeast1.firebasedatabase.app";
-      const now_ts = Math.floor(Date.now() / 1000);
-      
-      const [allRes, onRes] = await Promise.all([
-        fetch(`${FIREBASE_DB}/data/all_users.json?t=${Date.now()}`).catch(() => null),
-        fetch(`${FIREBASE_DB}/data/online_users.json?t=${Date.now()}`).catch(() => null)
-      ]);
-
-      const allData = (allRes && allRes.ok) ? await allRes.json() : {};
-      const onData = (onRes && onRes.ok) ? await onRes.json() : {};
-
-      const onlineMap = {};
-      if (onData && typeof onData === "object") {
-        Object.values(onData).forEach(v => {
-          if (v && v.name) {
-            const lastSeen = Number(v.last_seen || 0);
-            if ((now_ts - lastSeen <= 60) && (v.status === "Online" || v.online === true)) {
-              onlineMap[v.name.toLowerCase().trim()] = true;
-            }
-          }
-        });
-      }
-
-      const userMap = {};
-      const myClean = (currentUser.name || "").toLowerCase().trim();
-
-      if (allData && typeof allData === "object") {
-        Object.values(allData).forEach(v => {
-          if (v && v.name) {
-            const clean = v.name.trim();
-            const lower = clean.toLowerCase();
-            if (lower && lower !== myClean) {
-              userMap[lower] = {
-                displayName: clean,
-                isOnline: Boolean(onlineMap[lower])
-              };
-            }
-          }
-        });
-      }
-
-      const userList = Object.values(userMap);
-      userList.sort((a, b) => {
-        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
-        return a.displayName.localeCompare(b.displayName);
-      });
-
-      const box = document.getElementById("users-list-box");
-      box.innerHTML = "";
-      
-      if (userList.length === 0) {
-        box.innerHTML = `<div style="padding:20px; text-align:center; color:#8696a0;">No other users found.</div>`;
-        return;
-      }
-
-      userList.forEach(u => {
-        const item = document.createElement("div");
-        item.className = "user-list-item";
-        item.tabIndex = 0;
-        const statusHtml = u.isOnline 
-          ? `<span style="color:#25d366; font-size:12px;">🟢 Online</span>`
-          : `<span style="color:#8696a0; font-size:12px;">⚪ Offline</span>`;
-        item.innerHTML = `<span>👤 ${escapeHtml(u.displayName)}</span>${statusHtml}`;
-        item.onclick = () => openChatWith(u.displayName);
-        item.onkeypress = (e) => { if (e.key === "Enter") openChatWith(u.displayName); };
-        box.appendChild(item);
-      });
-    } catch(e) {
-      console.error("fetchOnlineUsers error:", e);
-    }
-  }
-
-  function openChatWith(target) {
-    currentChatTarget = target;
-    document.getElementById("txt-chat-target").innerText = `Chat with ${target}`;
-    privateMessages = [];
-    lastPrivateTs = 0;
+  function openPrivateChat(peer) {
+    activeChatMode = "private";
+    activePeer = peer;
+    activeGroup = null;
+    document.getElementById("txt-chat-title").innerText = peer;
+    document.getElementById("btn-call-peer").classList.remove("hidden");
     switchTab("chat");
-    fetchPrivateChat();
+    const path = chatPath(currentUser.name, peer);
+    if (chatSource) chatSource.close();
+    chatSource = openSSE(path, async () => renderMessages("chat-msg-box", await fbGet(path)));
+    fbGet(path).then(d => renderMessages("chat-msg-box", d));
+  }
+  function openGroupChat(group) {
+    activeChatMode = "group";
+    activeGroup = group;
+    activePeer = "";
+    document.getElementById("txt-chat-title").innerText = group.name;
+    document.getElementById("btn-call-peer").classList.add("hidden");
+    switchTab("chat");
+    const path = groupMsgPath(group.id);
+    if (chatSource) chatSource.close();
+    chatSource = openSSE(path, async () => renderMessages("chat-msg-box", await fbGet(path)));
+    fbGet(path).then(d => renderMessages("chat-msg-box", d));
+  }
+  function closeChatView() {
+    if (chatSource) { chatSource.close(); chatSource = null; }
+    switchTab(activeChatMode === "group" ? "lounge" : "home");
   }
 
-  async function fetchPrivateChat() {
-    if (!currentChatTarget) return;
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/private-messages?user=${currentUser.name}&target=${currentChatTarget}&since_ts=${lastPrivateTs}&limit=30`);
-      if (res.status === 200) {
-        const data = await res.json();
-        if (data && data.messages && data.messages.length > 0) {
-          data.messages.forEach(m => {
-            if (!privateMessages.some(x => x.id === m.id || (x.sender === m.sender && x.timestamp === m.timestamp))) {
-              privateMessages.push(m);
-            }
-          });
-          privateMessages.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-          lastPrivateTs = privateMessages[privateMessages.length - 1].timestamp || 0;
-          renderPrivateMessages();
-        }
-      }
-    } catch(e) {}
+  async function writeInboxPointers(peer, preview, isVoice, duration, time, timestamp) {
+    await Promise.all([
+      fbPut(`data/inbox/${cleanKey(peer)}/${cleanKey(currentUser.name)}`, { sender: currentUser.name, peer: currentUser.name, preview, isVoice, duration, time, timestamp }),
+      fbPut(`data/inbox/${cleanKey(currentUser.name)}/${cleanKey(peer)}`, { sender: currentUser.name, peer, preview, isVoice, duration, time, timestamp })
+    ]);
   }
 
-  function renderPrivateMessages() {
-    const box = document.getElementById("private-msg-box");
-    box.innerHTML = "";
-    privateMessages.forEach(m => {
-      const isMe = (m.sender || "").toLowerCase() === currentUser.name.toLowerCase();
-      const div = document.createElement("div");
-      div.className = `msg-card ${isMe ? 'me' : ''}`;
-      let bodyHtml = `<div class="msg-sender ${isMe ? 'me' : ''}"><span>${escapeHtml(m.sender || 'User')}</span><span>${m.time || ''}</span></div>`;
-      if (m.isVoice || m.audio_id) {
-        bodyHtml += `<div class="msg-text">🎙️ Voice Note (${m.duration || 0}s) <button class="btn-green" style="width:auto; padding:4px 10px; font-size:12px; margin-left:8px;" onclick="playAudioVault('${m.audio_id}')">▶️ Play</button></div>`;
-      } else {
-        bodyHtml += `<div class="msg-text">${escapeHtml(m.text || '')}</div>`;
-      }
-      div.innerHTML = bodyHtml;
-      box.appendChild(div);
-    });
-    box.scrollTop = box.scrollHeight;
-  }
-
-  async function postPrivateMessage() {
-    if (!currentChatTarget) return;
-    const input = document.getElementById("private-input");
+  async function sendChatText() {
+    const input = document.getElementById("chat-input");
     const text = input.value.trim();
     if (!text) return;
     input.value = "";
-
-    const msgObj = {
-      sender: currentUser.name,
-      recipient: currentChatTarget,
-      text: text,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      timestamp: Math.floor(Date.now() / 1000)
-    };
-
-    await fetch(`${BACKEND_URL}/api/private-messages`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(msgObj)
-    });
-    fetchPrivateChat();
-    announce("Private message sent.");
-  }
-
-  // --- AUDIO VAULT PLAYBACK & RECORDING ---
-  async function playAudioVault(audioId) {
-    if (!audioId) return;
-    announce("Loading voice note...");
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/audio?id=${audioId}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.audio) {
-          const audio = new Audio(data.audio);
-          audio.play();
-          announce("Playing voice note.");
-        }
-      }
-    } catch(e) {
-      announce("Failed to play audio.");
+    const time = nowTimeLabel();
+    const ts = nowSec();
+    if (activeChatMode === "private" && activePeer) {
+      await fbPost(chatPath(currentUser.name, activePeer), { sender: currentUser.name, recipient: activePeer, text, isVoice: false, time, timestamp: ts });
+      await writeInboxPointers(activePeer, text, false, 0, time, ts);
+    } else if (activeChatMode === "group" && activeGroup) {
+      await fbPost(groupMsgPath(activeGroup.id), { sender: currentUser.name, groupId: activeGroup.id, text, isVoice: false, time, timestamp: ts });
     }
+    announce("Message sent.");
   }
 
-  function toggleRecord(targetType) {
+  // --- Voice Note Recording (inline Base64 compatible with Kotlin Android!) ---
+  function toggleRecord(scope) {
     if (!isRecording) {
       navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        recChunks = [];
+        recStartMs = Date.now();
         mediaRecorder = new MediaRecorder(stream);
-        audioChunks = [];
-        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-        mediaRecorder.onstop = async () => {
-          const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const duration = Math.max(1, Math.round((Date.now() - recStartMs) / 1000));
+          const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || "audio/webm" });
           const reader = new FileReader();
           reader.readAsDataURL(blob);
           reader.onloadend = async () => {
             const b64 = reader.result;
-            announce("Uploading voice note...");
-            const upRes = await fetch(`${BACKEND_URL}/api/audio/upload`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ audio: b64, duration: 5 })
-            });
-            const upData = await upRes.json();
-            const audioId = (upData && upData.audio_id) ? upData.audio_id : `aud_${Date.now()}`;
-
-            const payload = {
-              sender: currentUser.name,
-              recipient: currentChatTarget,
-              text: "🎙️ Voice Message",
-              isVoice: true,
-              audio_id: audioId,
-              duration: 5,
-              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              timestamp: Math.floor(Date.now() / 1000)
-            };
-
-            if (targetType === "public") {
-              await fetch(`${BACKEND_URL}/api/public-feed`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+            const time = nowTimeLabel();
+            const ts = nowSec();
+            const msg = { sender: currentUser.name, text: `Voice Note (${duration}s)`, isVoice: true, audio: b64, duration, time, timestamp: ts };
+            if (scope === "public") {
+              await fbPost("data/public_feed", msg);
               fetchPublicFeed();
-            } else {
-              await fetch(`${BACKEND_URL}/api/private-messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-              fetchPrivateChat();
+            } else if (activeChatMode === "private" && activePeer) {
+              msg.recipient = activePeer;
+              await fbPost(chatPath(currentUser.name, activePeer), msg);
+              await writeInboxPointers(activePeer, `Voice note (${duration}s)`, true, duration, time, ts);
+            } else if (activeChatMode === "group" && activeGroup) {
+              msg.groupId = activeGroup.id;
+              await fbPost(groupMsgPath(activeGroup.id), msg);
             }
-            announce("Voice message sent!");
+            announce(`Voice note sent (${duration}s).`);
           };
         };
         mediaRecorder.start();
         isRecording = true;
-        announce("Recording started. Click microphone again to send.");
+        document.getElementById(scope === "public" ? "btn-voice-public" : "btn-voice-chat").innerText = "Stop";
+        announce("Recording voice note. Click Stop to send.");
       }).catch(() => announce("Microphone permission denied."));
     } else {
-      if (mediaRecorder) mediaRecorder.stop();
       isRecording = false;
+      document.getElementById(scope === "public" ? "btn-voice-public" : "btn-voice-chat").innerText = "Mic";
+      try { mediaRecorder.stop(); } catch (_) {}
     }
   }
 
-  // --- 📞 FULL BI-DIRECTIONAL VOICE CALL & STAGE ENGINE ---
-  function startStageCall() {
-    startOrJoinVoiceRoom("public_stage", "Public Voice Stage", "public");
-  }
-
-  const FIREBASE_DB = "https://messages-server-f2a99-default-rtdb.asia-southeast1.firebasedatabase.app";
-  function cleanKey(name) { return (name || "anonymous").toLowerCase().replace(/[^a-z0-9]/g, "_"); }
-
-  function callCurrentTarget() {
-    if (!currentChatTarget) return;
-    const cleanMe = currentUser.name.toLowerCase().replace(/[^a-z0-9]/g, "_");
-    const cleanTarget = currentChatTarget.toLowerCase().replace(/[^a-z0-9]/g, "_");
-    const roomId = `private_call_${cleanMe < cleanTarget ? cleanMe + "_" + cleanTarget : cleanTarget + "_" + cleanMe}`;
-    
-    // Send ringing signal directly to Firebase & Cloudflare
-    const sigPayload = { action: "call", from: currentUser.name, to: currentChatTarget, roomId: roomId, mode: "chunk", timestamp: Math.floor(Date.now() / 1000) };
-    fetch(`${FIREBASE_DB}/data/call_signals/${cleanKey(currentChatTarget)}.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(sigPayload)
+  // --- UNIFIED NATIVE WEBRTC CALLING (Compatible with Kotlin Android v4.x!) ---
+  async function startOutgoingCall() {
+    if (!activePeer || isCallActive) return;
+    const roomId = `call_${chatRoomId(currentUser.name, activePeer)}`;
+    await fbDelete(`data/webrtc_signals/${roomId}`).catch(() => {});
+    await fbPut(`data/call_signals/${cleanKey(activePeer)}`, {
+      type: "incoming", caller: currentUser.name, recipient: activePeer, room_id: roomId, mode: "webrtc", timestamp: nowSec()
     });
-    fetch(`${BACKEND_URL}/api/call/signal`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(sigPayload)
-    });
-
-    announce(`Calling ${currentChatTarget}... Ringing.`);
-    startOrJoinVoiceRoom(roomId, `1-on-1 Call with ${currentChatTarget}`, "private");
+    announce(`Calling ${activePeer} on WebRTC...`);
+    startWebRtcSession(roomId, activePeer, true);
   }
 
-  async function startOrJoinVoiceRoom(roomId, title, type) {
-    if (!roomId) roomId = "public_stage";
-    if (isCallActive) return;
-    isCallActive = true;
-    activeCallRoomId = roomId;
-    activeCallType = type || "public";
-    activeCallTimer = 0;
-    isCallMuted = false;
-    lastPlayedAudioSeq = Date.now();
-
-    document.getElementById("active-call-box").classList.remove("hidden");
-    document.getElementById("call-box-title").innerText = `📞 ${title}`;
-    document.getElementById("call-box-sub").innerText = (activeCallType === "private") ? "📞 Ringing..." : "🟢 Connected (Talking)";
-    announce(`Connecting to ${title}...`);
-
-    try {
-      callMediaStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      startAudioTransmissionLoop();
-      announce("Microphone active, streaming voice.");
-    } catch(e) {
-      announce("Microphone access failed. Please allow microphone permissions.");
-    }
-
-    if (callTimerInterval) clearInterval(callTimerInterval);
-    callTimerInterval = setInterval(() => {
-      activeCallTimer++;
-      const m = Math.floor(activeCallTimer / 60).toString().padStart(2, '0');
-      const s = (activeCallTimer % 60).toString().padStart(2, '0');
-      document.getElementById("call-box-timer").innerText = `${m}:${s}`;
-    }, 1000);
-
-    // Join room presence in Firebase
-    fetch(`${FIREBASE_DB}/data/active_calls/${activeCallRoomId}/participants/${cleanKey(currentUser.name)}.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: currentUser.name, joined_at: Math.floor(Date.now() / 1000), last_seen: Math.floor(Date.now() / 1000), isMuted: false })
-    });
-
-    startAudioReceiverLoop();
-  }
-
-  function startAudioTransmissionLoop() {
-    if (!callMediaStream || !isCallActive) return;
-
-    try {
-      const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
-      callRecorder = new MediaRecorder(callMediaStream, { mimeType: mime });
-      callRecorder.ondataavailable = async (e) => {
-        if (!isCallActive || isCallMuted || !e.data || e.data.size < 100) return;
-        
-        const reader = new FileReader();
-        reader.readAsDataURL(e.data);
-        reader.onloadend = () => {
-          const b64 = reader.result;
-          if (b64 && isCallActive && !isCallMuted) {
-            const chunkPayload = {
-              roomId: activeCallRoomId,
-              sender: currentUser.name,
-              audio: b64,
-              seq: Date.now(),
-              quality: "HD"
-            };
-            // Upload directly to Firebase
-            fetch(`${FIREBASE_DB}/data/active_calls/${activeCallRoomId}/latest_audio.json`, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(chunkPayload)
-            }).catch(() => {});
-            // Also send to Cloudflare
-            fetch(`${BACKEND_URL}/api/call/audio`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(chunkPayload)
-            }).catch(() => {});
-          }
-        };
-      };
-      callRecorder.start(700);
-    } catch(err) {
-      console.error("MediaRecorder start failed:", err);
-    }
-  }
-
-  function startAudioReceiverLoop() {
-    if (callStatusLoopInterval) clearInterval(callStatusLoopInterval);
-
-    callStatusLoopInterval = setInterval(async () => {
-      if (!isCallActive) return;
-
-      // 1. Fetch live audio chunk & participants directly from Firebase
-      try {
-        const res = await fetch(`${FIREBASE_DB}/data/active_calls/${activeCallRoomId}.json?t=${Date.now()}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && typeof data === "object") {
-            const parts = data.participants || {};
-            const pCount = Object.keys(parts).length || 1;
-            if (activeCallType === "private") {
-              if (pCount > 1) {
-                document.getElementById("call-box-sub").innerText = `🟢 Connected (${pCount} in call)`;
-              }
-            } else {
-              document.getElementById("call-box-sub").innerText = `🟢 Live Stage (${pCount} in room)`;
-            }
-
-            // Play incoming audio if from another user
-            if (data.latest_audio && typeof data.latest_audio === "object") {
-              const seq = Number(data.latest_audio.seq || 0);
-              const sender = data.latest_audio.sender || "";
-              if (seq > lastPlayedAudioSeq && !isSenderMe(sender) && data.latest_audio.audio) {
-                lastPlayedAudioSeq = seq;
-                const incomingAudio = new Audio(data.latest_audio.audio);
-                incomingAudio.play().catch(() => {});
-              }
-            }
-          }
-        }
-      } catch(e) {}
-
-      // 2. If 1-on-1 private call, poll for call signals directly from Firebase
-      if (activeCallType === "private") {
-        try {
-          const myKey = cleanKey(currentUser.name);
-          const sigRes = await fetch(`${FIREBASE_DB}/data/call_signals/${myKey}.json?t=${Date.now()}`);
-          if (sigRes.ok) {
-            const sigData = await sigRes.json();
-            if (sigData && typeof sigData === "object") {
-              const act = sigData.action;
-              if (act === "accept") {
-                document.getElementById("call-box-sub").innerText = "🟢 Connected (Talking)";
-                announce("Call connected!");
-              } else if (act === "decline") {
-                announce("Call was declined.");
-                endCurrentCall();
-              } else if (act === "end") {
-                announce("Call ended by user.");
-                endCurrentCall();
-              }
-            }
-          }
-        } catch(e) {}
+  function handleIncomingSignal(sig) {
+    if (!sig || (sig.timestamp && nowSec() - Number(sig.timestamp) > 60)) return;
+    const type = (sig.type || sig.action || "").toLowerCase();
+    const caller = sig.caller || sig.from || "";
+    const roomId = sig.room_id || sig.roomId || "";
+    if (type === "incoming" || type === "call") {
+      if (!isCallActive && caller && caller.toLowerCase() !== currentUser.name.toLowerCase()) {
+        pendingCall = { caller, roomId };
+        document.getElementById("incoming-caller-txt").innerText = `Incoming Call from ${caller}`;
+        document.getElementById("modal-incoming-call").classList.remove("hidden");
+        startRingtone();
+        showBrowserNotification("Incoming Voice Call", `${caller} is calling you`);
+        announce(`Incoming voice call from ${caller}.`);
       }
-    }, 700);
-  }
-
-  function toggleCallMute() {
-    isCallMuted = !isCallMuted;
-    if (callMediaStream) {
-      callMediaStream.getAudioTracks().forEach(t => t.enabled = !isCallMuted);
-    }
-    const btn = document.getElementById("btn-call-mute");
-    if (isCallMuted) {
-      btn.innerText = "🔇 Mic Muted";
-      btn.className = "btn-red";
-      announce("Microphone muted.");
-    } else {
-      btn.innerText = "🎤 Mic On";
-      btn.className = "btn-gray";
-      announce("Microphone unmuted.");
+    } else if (type === "accepted" || type === "accept") {
+      stopRingtone();
+      announce(`${caller} accepted your call.`);
+    } else if (type === "declined" || type === "decline") {
+      stopRingtone();
+      fbDelete(`data/call_signals/${cleanKey(currentUser.name)}`).catch(() => {});
+      endActiveCall(false);
+      announce(`${caller} declined your call.`);
+    } else if (type === "ended" || type === "end") {
+      stopRingtone();
+      document.getElementById("modal-incoming-call").classList.add("hidden");
+      fbDelete(`data/call_signals/${cleanKey(currentUser.name)}`).catch(() => {});
+      endActiveCall(false);
+      announce("Call ended.");
     }
   }
 
-  function endCurrentCall() {
-    if (!isCallActive) return;
-    isCallActive = false;
-    if (callTimerInterval) clearInterval(callTimerInterval);
-    if (callStatusLoopInterval) clearInterval(callStatusLoopInterval);
-
-    document.getElementById("active-call-box").classList.add("hidden");
-
-    if (callRecorder && callRecorder.state !== "inactive") {
-      try { callRecorder.stop(); } catch(e) {}
-    }
-    if (callMediaStream) {
-      callMediaStream.getTracks().forEach(t => t.stop());
-      callMediaStream = null;
-    }
-
-    fetch(`${BACKEND_URL}/api/call/leave`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ roomId: activeCallRoomId, username: currentUser.name })
-    });
-
-    if (activeCallType === "private" && currentChatTarget) {
-      fetch(`${BACKEND_URL}/api/call/signal`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "end", from: currentUser.name, to: currentChatTarget, roomId: activeCallRoomId })
-      });
-    }
-
-    announce("Call ended.");
-  }
-
-  // --- BACKGROUND CALL SIGNALING (IDLE) ---
-  async function checkCallSignals() {
-    if (isCallActive || !currentUser.online) return;
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/call/signal?user=${currentUser.name}&t=${Date.now()}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.signal && data.signal.action === "call" && !isSenderMe(data.signal.from)) {
-          pendingIncomingCall = data.signal;
-          document.getElementById("incoming-caller-txt").innerText = `📞 Incoming Call from ${data.signal.from}`;
-          document.getElementById("modal-incoming-call").classList.remove("hidden");
-          announce(`Incoming voice call from ${data.signal.from}.`);
-        }
-      }
-    } catch(e) {}
-  }
-
-  function acceptIncomingCall() {
+  async function acceptIncomingCall() {
+    stopRingtone();
     document.getElementById("modal-incoming-call").classList.add("hidden");
-    if (!pendingIncomingCall) return;
-    const call = pendingIncomingCall;
-    pendingIncomingCall = null;
-
-    fetch(`${BACKEND_URL}/api/call/signal`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "accept", from: currentUser.name, to: call.from, roomId: call.roomId })
+    if (!pendingCall) return;
+    const { caller, roomId } = pendingCall;
+    pendingCall = null;
+    await fbDelete(`data/call_signals/${cleanKey(currentUser.name)}`).catch(() => {});
+    await fbPut(`data/call_signals/${cleanKey(caller)}`, {
+      type: "accepted", caller: currentUser.name, recipient: caller, room_id: roomId, mode: "webrtc", timestamp: nowSec()
     });
-
-    startOrJoinVoiceRoom(call.roomId, `1-on-1 Call with ${call.from}`, "private");
+    startWebRtcSession(roomId, caller, false);
   }
 
-  function declineIncomingCall() {
+  async function declineIncomingCall() {
+    stopRingtone();
     document.getElementById("modal-incoming-call").classList.add("hidden");
-    if (!pendingIncomingCall) return;
-    const call = pendingIncomingCall;
-    pendingIncomingCall = null;
-
-    fetch(`${BACKEND_URL}/api/call/signal`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "decline", from: currentUser.name, to: call.from, roomId: call.roomId })
+    if (!pendingCall) return;
+    const { caller, roomId } = pendingCall;
+    pendingCall = null;
+    await fbDelete(`data/call_signals/${cleanKey(currentUser.name)}`).catch(() => {});
+    await fbPut(`data/call_signals/${cleanKey(caller)}`, {
+      type: "declined", caller: currentUser.name, recipient: caller, room_id: roomId, timestamp: nowSec()
     });
     announce("Call declined.");
   }
 
-  function startBackgroundLoops() {
-    pollInterval = setInterval(() => {
-      if (!currentUser.online) return;
-      if (currentTab === "public") fetchPublicFeed();
-      else if (currentTab === "chat" && currentChatTarget) fetchPrivateChat();
-    }, 4000);
+  async function startWebRtcSession(roomId, peerName, isCaller) {
+    isCallActive = true;
+    callRoomId = roomId;
+    callPeerName = peerName;
+    isCallMuted = false;
+    callSeconds = 0;
+    hasRemoteDesc = false;
+    candidateQueue = [];
+    processedSignals = new Set();
 
-    signalInterval = setInterval(() => {
-      if (!currentUser.online) return;
-      checkCallSignals();
-    }, 1200);
+    document.getElementById("active-call-box").classList.remove("hidden");
+    document.getElementById("call-box-title").innerText = `Voice Call with ${peerName}`;
+    document.getElementById("call-box-sub").innerText = isCaller ? "Calling..." : "Connecting...";
+    document.getElementById("call-box-timer").innerText = "00:00";
+
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      pc = new RTCPeerConnection(RTC_CONFIG);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+
+      pc.ontrack = ev => {
+        const audio = document.getElementById("remoteAudio");
+        audio.srcObject = ev.streams[0];
+        audio.play().catch(() => announce("Tap page to allow audio playback."));
+      };
+      pc.onicecandidate = ev => {
+        if (ev.candidate) {
+          const cid = `${cleanKey(currentUser.name)}_${Date.now()}_${Math.floor(Math.random()*999)}`;
+          fbPut(`data/webrtc_signals/${roomId}/candidates/${cid}`, {
+            type: "candidate", sender: currentUser.name, room: roomId,
+            candidate: { candidate: ev.candidate.candidate, sdpMid: ev.candidate.sdpMid || "0", sdpMLineIndex: ev.candidate.sdpMLineIndex || 0 }
+          }).catch(() => {});
+        }
+      };
+      pc.oniceconnectionstatechange = () => {
+        if (!pc) return;
+        const st = pc.iceConnectionState;
+        document.getElementById("call-box-sub").innerText = `Status: ${st}`;
+        if (st === "connected" || st === "completed") {
+          announce(`Call connected with ${peerName}.`);
+          if (!callTimerInt) {
+            callTimerInt = setInterval(() => {
+              callSeconds++;
+              const m = String(Math.floor(callSeconds / 60)).padStart(2, "0");
+              const s = String(callSeconds % 60).padStart(2, "0");
+              document.getElementById("call-box-timer").innerText = `${m}:${s}`;
+            }, 1000);
+          }
+        }
+      };
+
+      if (isCaller) {
+        const offer = await pc.createOffer({ offerToReceiveAudio: 1 });
+        await pc.setLocalDescription(offer);
+        await fbPut(`data/webrtc_signals/${roomId}/offer`, {
+          type: "offer", sender: currentUser.name, room: roomId, sdp: { type: "offer", sdp: offer.sdp }
+        });
+      }
+
+      rtcPollInt = setInterval(async () => {
+        if (!isCallActive || !pc) return;
+        const data = await fbGet(`data/webrtc_signals/${roomId}`);
+        if (!data) return;
+
+        if (data.offer && data.offer.sender !== currentUser.name && !processedSignals.has("offer")) {
+          processedSignals.add("offer");
+          const sdpStr = (data.offer.sdp && data.offer.sdp.sdp) || data.offer.sdp;
+          await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp: sdpStr }));
+          hasRemoteDesc = true;
+          await drainCandidates();
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          await fbPut(`data/webrtc_signals/${roomId}/answer`, {
+            type: "answer", sender: currentUser.name, room: roomId, sdp: { type: "answer", sdp: ans.sdp }
+          });
+        }
+        if (data.answer && data.answer.sender !== currentUser.name && !processedSignals.has("answer") && pc.signalingState === "have-local-offer") {
+          processedSignals.add("answer");
+          const sdpStr = (data.answer.sdp && data.answer.sdp.sdp) || data.answer.sdp;
+          await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: sdpStr }));
+          hasRemoteDesc = true;
+          await drainCandidates();
+        }
+        if (data.candidates) {
+          for (const [ck, cv] of Object.entries(data.candidates)) {
+            if (!processedSignals.has(ck) && cv && cv.sender !== currentUser.name && cv.candidate) {
+              processedSignals.add(ck);
+              const ice = new RTCIceCandidate(cv.candidate);
+              if (!hasRemoteDesc) candidateQueue.push(ice);
+              else pc.addIceCandidate(ice).catch(() => {});
+            }
+          }
+        }
+      }, 1000);
+    } catch (err) {
+      announce("Could not start WebRTC call. Check microphone permissions.");
+      endActiveCall(false);
+    }
   }
 
-  function escapeHtml(text) {
-    const div = document.createElement("div");
-    div.innerText = text || "";
-    return div.innerHTML;
+  async function drainCandidates() {
+    while (candidateQueue.length > 0 && pc) {
+      const c = candidateQueue.shift();
+      try { await pc.addIceCandidate(c); } catch (_) {}
+    }
   }
 
-  // --- ACCESSIBLE LINE-BY-LINE INFO ENGINE ---
+  function toggleCallMute() {
+    isCallMuted = !isCallMuted;
+    if (localStream) localStream.getAudioTracks().forEach(t => { t.enabled = !isCallMuted; });
+    const btn = document.getElementById("btn-call-mute");
+    btn.innerText = isCallMuted ? "Unmute Mic" : "Mute Mic";
+    btn.className = isCallMuted ? "btn-red" : "btn-gray";
+    announce(isCallMuted ? "Microphone muted." : "Microphone unmuted.");
+  }
+
+  function endActiveCall(notifyPeer) {
+    stopRingtone();
+    if (rtcPollInt) { clearInterval(rtcPollInt); rtcPollInt = null; }
+    if (callTimerInt) { clearInterval(callTimerInt); callTimerInt = null; }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    if (pc) { try { pc.close(); } catch (_) {} pc = null; }
+    document.getElementById("remoteAudio").srcObject = null;
+    document.getElementById("active-call-box").classList.add("hidden");
+    const peer = callPeerName;
+    const room = callRoomId;
+    isCallActive = false;
+    callRoomId = "";
+    callPeerName = "";
+    if (notifyPeer && peer) {
+      fbPut(`data/call_signals/${cleanKey(peer)}`, {
+        type: "ended", caller: currentUser.name, recipient: peer, room_id: room, timestamp: nowSec()
+      }).catch(() => {});
+      fbDelete(`data/webrtc_signals/${room}`).catch(() => {});
+      announce("Call ended.");
+    }
+  }
+
+  // --- Accessible Line-by-Line Info Modal ---
   const infoData = {
     guide: [
-      "📖 ACCESSIBLE MESSENGER USER MANUAL",
-      "------------------------------------",
-      "1. 🎙️ ACCESSIBLE VOICE NOTES:",
-      "• Click/tap any voice note to play audio immediately.",
-      "• Use 🎙️ button to record and send voice messages directly.",
-      "------------------------------------",
-      "2. 📞 LIVE VOICE CALLS (WEBRTC & CHUNKS):",
-      "• Open any Private Chat and tap '📞 Voice Call'.",
-      "• High-speed WebRTC real-time voice streaming with ultra-low latency.",
-      "• Integrated OpenRelay TURN servers guarantee seamless connections across networks.",
-      "------------------------------------",
-      "3. 💬 1-ON-1 PRIVATE CHATS:",
-      "• Open Directory tab to view all registered community members.",
-      "• Real-time 🟢 Online and ⚪ Offline indicators show user availability.",
-      "------------------------------------",
-      "4. 🌐 GLOBAL PUBLIC LOBBY:",
-      "• Worldwide real-time chat room.",
-      "• Broadcast text and voice messages to everyone.",
-      "------------------------------------",
-      "5. ⚡ DATA-SAVER ENGINE:",
-      "• Background delta-syncing ensures minimal data usage."
+      "Accessible Messenger User Guide",
+      "1. Home Tab: View recent conversations powered by instant zero-data Firebase SSE inbox pointers.",
+      "2. Users Tab: Browse all registered users with live Online/Offline indicators and search.",
+      "3. Lounge Tab: Browse, join, and create community groups.",
+      "4. Public Tab: Worldwide real-time text and voice lobby.",
+      "5. Voice Notes: Click Mic to record and Stop to send. Audio embeds inline for Kotlin & Web compatibility.",
+      "6. Native WebRTC Calling: Open any private chat and click Call (WebRTC) to call Android Kotlin or Web users directly.",
+      "7. Notifications: Grant browser notification permission for background alerts and Web Audio chimes."
     ],
     changelog: [
-      "📜 VERSION CHANGELOG & RELEASE NOTES",
-      "------------------------------------",
-      "★ VERSION 3.14.8 (Latest Release):",
-      "• WebRTC Voice Audio Fixes: Injected DOM audio element, Base64 bridging, and candidate buffer.",
-      "• Added OpenRelay public TURN relay servers for strict network calling.",
-      "• Fixed New Chat user directory to permanently list all registered members.",
-      "• Added Global Background Sync for incoming private messages with TTS alerts.",
-      "• Added 3-tier GitHub Raw and jsDelivr CDN mirror auto-update engine.",
-      "• Added Line-by-Line Accessible ListView for Help, Guide, and Changelog dialogs.",
-      "------------------------------------",
-      "★ VERSION 3.14.6 & 3.14.5:",
-      "• Fixed AsyncTask thread pool exhaustion & Screen-Off battery saver.",
-      "• Low-bandwidth AMR_NB 12.2kbps compression."
+      "Version Changelog & Release Notes",
+      `Version ${APP_VERSION} (Build ${APP_VERSION_CODE}) — Universal Web Overhaul:`,
+      "• Fixed call signaling mismatch so Web and Kotlin Android users can call each other via Native WebRTC.",
+      "• Switched from rate-limited Cloudflare Worker polling to direct Firebase RTDB + SSE real-time streams.",
+      "• Added zero-data Inbox pointers (data/inbox) compatible with Kotlin v4.3.1+ notifications.",
+      "• Added Community Lounge Groups tab and Create Group dialog.",
+      "• Added missing Help & About button in the navigation bar.",
+      "• Added Web Audio API chimes and looping incoming call ringtone.",
+      "• Added full URL-safe Firebase keys and XSS escaping."
     ],
     about: [
-      "ℹ️ ABOUT ACCESSIBLE MESSENGER",
-      "------------------------------------",
+      "About Accessible Messenger",
       "App Name: Accessible Messenger (Chatify for the Blind)",
-      "Version: 3.14.8 (Build Code: 84)",
-      "Universal Web Client: Fully accessible on all browsers with NVDA, JAWS, VoiceOver & TalkBack.",
-      "Purpose: Empower visually impaired users with accessible real-time communication.",
-      "Infrastructure: High-Speed Real-Time Cloud Engine",
+      `Version: ${APP_VERSION} (Build ${APP_VERSION_CODE})`,
+      "Universal Web Client: Built for NVDA, JAWS, VoiceOver, and TalkBack.",
+      "Calling Engine: Native Browser WebRTC + OpenRelay STUN/TURN.",
+      "Sync Engine: Firebase Realtime Database REST + Server-Sent Events (SSE).",
       "Developer: Ghayas Dev & Open Accessibility Community"
     ]
   };
-
-  function openInfoModal(type) {
+  function openInfoModal(key) {
     document.getElementById("modal-accessible-info").classList.remove("hidden");
-    renderInfoTab(type || 'guide');
+    renderInfoTab(key || "guide");
   }
-
   function closeInfoModal() {
     document.getElementById("modal-accessible-info").classList.add("hidden");
   }
-
-  function renderInfoTab(tabKey) {
-    const list = infoData[tabKey] || infoData.guide;
-    const titles = { guide: "📖 User Guide & Manual", changelog: "📜 Version Changelog", about: "ℹ️ About Accessible Messenger" };
-    document.getElementById("info-modal-title").innerText = titles[tabKey] || "Information";
-    
+  function renderInfoTab(key) {
+    const lines = infoData[key] || infoData.guide;
+    const titles = { guide: "User Guide & Manual", changelog: "Version Changelog", about: "About Accessible Messenger" };
+    document.getElementById("info-modal-title").innerText = titles[key] || "Information";
     const box = document.getElementById("info-modal-list");
     box.innerHTML = "";
-    list.forEach((line, idx) => {
-      const item = document.createElement("div");
-      item.style.padding = "8px 10px";
-      item.style.borderBottom = "1px solid #1f2c34";
-      item.style.fontSize = "14px";
-      item.style.color = line.startsWith("★") || line.startsWith("📖") || line.startsWith("📜") || line.startsWith("ℹ️") ? "#25d366" : (line.startsWith("---") ? "#555" : "#e9edef");
-      item.style.fontWeight = line.startsWith("★") || line.includes(":") ? "bold" : "normal";
-      item.tabIndex = 0;
-      item.setAttribute("role", "listitem");
-      item.innerText = line;
-      box.appendChild(item);
+    lines.forEach((line, idx) => {
+      const el = document.createElement("div");
+      el.tabIndex = 0;
+      el.setAttribute("role", "listitem");
+      el.style.padding = "10px";
+      el.style.borderBottom = "1px solid #1f2c34";
+      el.style.color = idx === 0 ? "#25d366" : "#e9edef";
+      el.style.fontWeight = idx === 0 ? "bold" : "normal";
+      el.innerText = line;
+      box.appendChild(el);
     });
-    box.scrollTop = 0;
-    announce(titles[tabKey] + " loaded. Navigate line by line.");
+    announce(`${titles[key]} loaded. Use Tab or arrow keys to read line by line.`);
   }
-
 </script>
-
-<!-- Accessible Line-by-Line Info Modal -->
-<div id="modal-accessible-info" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; z-index:99999;">
-  <div style="background:#111b21; border:2px solid #00a884; border-radius:12px; padding:20px; max-width:540px; width:92%; max-height:85vh; display:flex; flex-direction:column;">
-    <h2 id="info-modal-title" style="font-size:18px; color:#25d366; margin-top:0; margin-bottom:12px; text-align:center;">Information</h2>
-    <div style="display:flex; gap:6px; margin-bottom:12px;">
-      <button class="nav-btn" style="background:#202c33; color:#fff; font-size:12px;" onclick="renderInfoTab('guide')">📖 User Guide</button>
-      <button class="nav-btn" style="background:#202c33; color:#fff; font-size:12px;" onclick="renderInfoTab('changelog')">📜 Changelog</button>
-      <button class="nav-btn" style="background:#202c33; color:#fff; font-size:12px;" onclick="renderInfoTab('about')">ℹ️ About</button>
-    </div>
-    <div id="info-modal-list" style="flex:1; overflow-y:auto; border:1px solid #222e35; border-radius:8px; padding:10px; background:#0b141a;" role="list" aria-label="Line by line information content" tabindex="0">
-    </div>
-    <button class="btn-green" style="margin-top:12px;" onclick="closeInfoModal()">Close</button>
-  </div>
-</div>
-
 </body>
 </html>

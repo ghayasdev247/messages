@@ -1,0 +1,83 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "data": {
+      "version": {
+        ".read": true,
+        ".write": "auth != null && auth.token.admin === true"
+      },
+      "android_version": {
+        ".read": true,
+        ".write": "auth != null && auth.token.admin === true"
+      },
+      "maintenance": {
+        ".read": true,
+        ".write": "auth != null && auth.token.admin === true"
+      },
+      "all_users": {
+        ".read": "auth != null",
+        "$userKey": {
+          ".write": "auth != null && (auth.uid === $userKey || auth.token.admin === true)",
+          ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 40"
+        }
+      },
+      "online_users": {
+        ".read": "auth != null",
+        "$userKey": {
+          ".write": "auth != null && auth.uid === $userKey"
+        }
+      },
+      "public_feed": {
+        ".read": "auth != null",
+        "$msgId": {
+          ".write": "auth != null",
+          ".validate": "newData.hasChildren(['sender', 'timestamp'])"
+        }
+      },
+      "chats": {
+        "$roomId": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      },
+      "inbox": {
+        "$ownerKey": {
+          ".read": "auth != null && (auth.uid === $ownerKey || auth.token.admin === true)",
+          "$peerKey": {
+            ".write": "auth != null",
+            ".validate": "newData.hasChildren(['sender', 'peer', 'timestamp']) && newData.child('preview').val().length <= 500"
+          }
+        }
+      },
+      "groups": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      },
+      "call_signals": {
+        "$targetKey": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      },
+      "active_calls": {
+        "$roomId": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      },
+      "webrtc_signals": {
+        "$roomId": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      },
+      "feedbacks": {
+        ".read": "auth != null && auth.token.admin === true",
+        "$fbId": {
+          ".write": "auth != null"
+        }
+      }
+    }
+  }
+}
