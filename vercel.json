@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/", "destination": "/pc_web_client.html" },
+    { "source": "/web", "destination": "/pc_web_client.html" },
+    { "source": "/app", "destination": "/pc_web_client.html" },
+    { "source": "/client", "destination": "/pc_web_client.html" }
+  ],
+  "headers": [
+    {
+      "source": "/pc_web_client.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    }
+  ]
+}
