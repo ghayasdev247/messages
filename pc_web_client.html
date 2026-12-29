@@ -195,6 +195,7 @@
       <button id="tab-public" class="nav-btn" role="tab" onclick="switchTab('public')">Public</button>
       <button id="tab-users" class="nav-btn" role="tab" onclick="switchTab('users')">Users</button>
       <button id="tab-help" class="nav-btn" role="tab" onclick="openInfoModal('guide')">Help &amp; About</button>
+      <button id="tab-turn" class="nav-btn" role="tab" onclick="openTurnSettings()">TURN Setup</button>
     </div>
 
     <!-- HOME / RECENT CHATS -->
@@ -308,11 +309,7 @@
   const FIREBASE_DB = "https://messages-server-f2a99-default-rtdb.asia-southeast1.firebasedatabase.app";
   const WORKER_URL = "https://messages.vistudio247.workers.dev";
 
-  // Optional Metered.ca TURN credentials (free 500 MB/month at https://www.metered.ca/stun-turn)
-  // Fill in your domain (e.g. "myapp.metered.live") and TURN Credential API Key (NOT Secret Key)
-  const METERED_DOMAIN = "";
-  const METERED_API_KEY = "";
-
+  // Live Metered.ca TURN credentials: loaded from /api/turn (Vercel env vars) OR localStorage (TURN Settings button)
   const BASE_STUN_SERVERS = [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
@@ -326,21 +323,50 @@
   async function getIceServers() {
     if (cachedIceServers && (Date.now() - cachedIceTs < 600000)) return cachedIceServers;
     const servers = [...BASE_STUN_SERVERS];
-    if (METERED_DOMAIN && METERED_API_KEY) {
-      try {
-        const dom = METERED_DOMAIN.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-        const res = await fetch(`https://${dom}/api/v1/turn/credentials?apiKey=${encodeURIComponent(METERED_API_KEY)}`);
-        if (res.ok) {
-          const turnList = await res.json();
-          if (Array.isArray(turnList)) servers.push(...turnList);
-        }
-      } catch (e) {
-        console.warn("Metered TURN fetch failed:", e);
-      }
+
+    // 1. Check user's saved TURN credentials in localStorage (optional manual config in browser)
+    const lsUser = (localStorage.getItem("am_turn_user") || "").trim();
+    const lsPass = (localStorage.getItem("am_turn_pass") || "").trim();
+    if (lsUser && lsPass) {
+      servers.push(
+        { urls: "stun:stun.relay.metered.ca:80" },
+        { urls: "turn:global.relay.metered.ca:80", username: lsUser, credential: lsPass },
+        { urls: "turn:global.relay.metered.ca:80?transport=tcp", username: lsUser, credential: lsPass },
+        { urls: "turn:global.relay.metered.ca:443", username: lsUser, credential: lsPass },
+        { urls: "turns:global.relay.metered.ca:443?transport=tcp", username: lsUser, credential: lsPass }
+      );
+      cachedIceServers = servers;
+      cachedIceTs = Date.now();
+      return servers;
     }
+
+    // 2. Otherwise fetch from Vercel serverless /api/turn (uses env vars securely)
+    try {
+      const res = await fetch(`/api/turn?t=${Date.now()}`);
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list) && list.length > 0) {
+          cachedIceServers = list;
+          cachedIceTs = Date.now();
+          return list;
+        }
+      }
+    } catch (_) {}
+
     cachedIceServers = servers;
     cachedIceTs = Date.now();
     return servers;
+  }
+
+  function openTurnSettings() {
+    const u = prompt("Enter Metered TURN Username (saved only in this browser):", localStorage.getItem("am_turn_user") || "");
+    if (u === null) return;
+    const p = prompt("Enter Metered TURN Password (saved only in this browser):", localStorage.getItem("am_turn_pass") || "");
+    if (p === null) return;
+    localStorage.setItem("am_turn_user", u.trim());
+    localStorage.setItem("am_turn_pass", p.trim());
+    cachedIceServers = null;
+    announce(u.trim() && p.trim() ? "TURN relay credentials saved in browser." : "TURN credentials cleared.");
   }
 
   let currentUser = { name: "", online: false };
@@ -896,15 +922,17 @@
   }
 
   // --- UNIFIED NATIVE WEBRTC CALLING (Compatible with Kotlin Android v4.x!) ---
+  function setCallStatus(msg, shouldAnnounce = false) {
+    const el = document.getElementById("call-box-sub");
+    if (el) el.innerText = msg;
+    console.log("[WebRTC]", msg);
+    if (shouldAnnounce) announce(msg);
+  }
+
   async function startOutgoingCall() {
     if (!activePeer || isCallActive) return;
     const roomId = `call_${chatRoomId(currentUser.name, activePeer)}`;
-    await fbDelete(`data/webrtc_signals/${roomId}`).catch(() => {});
-    await fbPut(`data/call_signals/${cleanKey(activePeer)}`, {
-      type: "incoming", caller: currentUser.name, recipient: activePeer, room_id: roomId, mode: "webrtc", timestamp: nowSec()
-    });
-    announce(`Calling ${activePeer} on WebRTC...`);
-    startWebRtcSession(roomId, activePeer, true);
+    await startWebRtcSession(roomId, activePeer, true);
   }
 
   function handleIncomingSignal(sig) {
@@ -923,7 +951,8 @@
       }
     } else if (type === "accepted" || type === "accept") {
       stopRingtone();
-      announce(`${caller} accepted your call.`);
+      fbDelete(`data/call_signals/${cleanKey(currentUser.name)}`).catch(() => {});
+      setCallStatus(`${caller} accepted! Connecting audio...`, true);
     } else if (type === "declined" || type === "decline") {
       stopRingtone();
       fbDelete(`data/call_signals/${cleanKey(currentUser.name)}`).catch(() => {});
@@ -976,12 +1005,20 @@
 
     document.getElementById("active-call-box").classList.remove("hidden");
     document.getElementById("call-box-title").innerText = `Voice Call with ${peerName}`;
-    document.getElementById("call-box-sub").innerText = isCaller ? "Calling..." : "Connecting...";
     document.getElementById("call-box-timer").innerText = "00:00";
+    setCallStatus("Step 1/4: Requesting microphone...", true);
 
+    let sentIncoming = false;
     try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Microphone API unavailable (must open app via https:// URL, not file://).");
+      }
       localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      setCallStatus("Step 2/4: Loading ICE/TURN servers...");
       const iceServers = await getIceServers();
+      const hasTurn = iceServers.some(s => String(s.urls || "").includes("turn"));
+      console.log("[WebRTC] ICE servers:", iceServers.length, "hasTurn:", hasTurn);
+
       pc = new RTCPeerConnection({ iceServers });
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
 
@@ -1002,9 +1039,9 @@
       pc.oniceconnectionstatechange = () => {
         if (!pc) return;
         const st = pc.iceConnectionState;
-        document.getElementById("call-box-sub").innerText = `Status: ${st}`;
+        setCallStatus(`ICE: ${st}${hasTurn ? " (TURN ready)" : " (STUN only)"}`);
         if (st === "connected" || st === "completed") {
-          announce(`Call connected with ${peerName}.`);
+          setCallStatus(`Connected with ${peerName}`, true);
           if (!callTimerInt) {
             callTimerInt = setInterval(() => {
               callSeconds++;
@@ -1014,18 +1051,30 @@
             }, 1000);
           }
         } else if (st === "failed") {
-          announce("Call connection failed. Configure Metered TURN credentials or check your network.");
+          setCallStatus("ICE failed (configure TURN Settings or check network)", true);
         } else if (st === "disconnected") {
-          announce("Call connection unstable or disconnected.");
+          setCallStatus("Call connection unstable or disconnected.", true);
         }
       };
 
       if (isCaller) {
+        // CRITICAL: Upload offer FIRST BEFORE ringing callee so Android never joins an empty room!
+        setCallStatus("Step 3/4: Creating & uploading WebRTC offer...");
+        await fbDelete(`data/webrtc_signals/${roomId}`).catch(() => {});
         const offer = await pc.createOffer({ offerToReceiveAudio: 1 });
         await pc.setLocalDescription(offer);
-        await fbPut(`data/webrtc_signals/${roomId}/offer`, {
+        const putRes = await fbPut(`data/webrtc_signals/${roomId}/offer`, {
           type: "offer", sender: currentUser.name, room: roomId, sdp: { type: "offer", sdp: offer.sdp }
         });
+        if (!putRes.ok) throw new Error(`Failed to upload offer (HTTP ${putRes.status})`);
+
+        await fbPut(`data/call_signals/${cleanKey(peerName)}`, {
+          type: "incoming", caller: currentUser.name, recipient: peerName, room_id: roomId, mode: "webrtc", timestamp: nowSec()
+        });
+        sentIncoming = true;
+        setCallStatus(`Step 4/4: Ringing ${peerName}... (offer sent)`, true);
+      } else {
+        setCallStatus("Waiting for caller offer...");
       }
 
       rtcPollInt = setInterval(async () => {
@@ -1035,6 +1084,7 @@
 
         if (data.offer && data.offer.sender !== currentUser.name && !processedSignals.has("offer")) {
           processedSignals.add("offer");
+          setCallStatus("Offer received! Creating answer...");
           const sdpStr = (data.offer.sdp && data.offer.sdp.sdp) || data.offer.sdp;
           await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp: sdpStr }));
           hasRemoteDesc = true;
@@ -1044,9 +1094,11 @@
           await fbPut(`data/webrtc_signals/${roomId}/answer`, {
             type: "answer", sender: currentUser.name, room: roomId, sdp: { type: "answer", sdp: ans.sdp }
           });
+          setCallStatus("Answer sent! Connecting audio...");
         }
         if (data.answer && data.answer.sender !== currentUser.name && !processedSignals.has("answer") && pc.signalingState === "have-local-offer") {
           processedSignals.add("answer");
+          setCallStatus("Answer received! Connecting audio...");
           const sdpStr = (data.answer.sdp && data.answer.sdp.sdp) || data.answer.sdp;
           await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: sdpStr }));
           hasRemoteDesc = true;
@@ -1064,8 +1116,11 @@
         }
       }, 1000);
     } catch (err) {
-      announce("Could not start WebRTC call. Check microphone permissions.");
-      endActiveCall(false);
+      const msg = `Call failed: ${err && err.message ? err.message : err}`;
+      console.error("[WebRTC]", err);
+      setCallStatus(msg, true);
+      if (sentIncoming) endActiveCall(true);
+      else endActiveCall(false);
     }
   }
 
