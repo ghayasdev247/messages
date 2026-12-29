@@ -391,6 +391,24 @@ class FirebaseRtdbClient(
         }.getOrElse { false to (System.currentTimeMillis() - start) }
     }
 
+    suspend fun fetchVaultAudio(audioId: String): String? = withContext(Dispatchers.IO) {
+        val cleanId = audioId.replace(Regex("[^a-zA-Z0-9_-]"), "")
+        if (cleanId.isBlank()) return@withContext null
+        // Try Firebase audio_vault directly first (no Worker 429 limits), then Worker fallback
+        getRaw("data/audio_vault/$cleanId")?.let { raw ->
+            runCatching { json.parseToJsonElement(raw).jsonObject.str("audio") }.getOrNull()?.takeIf { it.isNotBlank() }
+        }?.let { return@withContext it }
+
+        runCatching {
+            val req = Request.Builder().url("${AppConfig.BACKEND_URL}/api/audio?id=$cleanId").get().build()
+            restClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val body = resp.body?.string() ?: return@use null
+                json.parseToJsonElement(body).jsonObject.str("audio").takeIf { it.isNotBlank() }
+            }
+        }.getOrNull()
+    }
+
     // --- Call Signaling Helpers ---
 
     suspend fun putCallSignal(targetUsername: String, signal: CallSignal): Boolean {

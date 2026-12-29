@@ -52,7 +52,12 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Bug Scan & Fixes:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — WhatsApp Chat UI & Voice Play Fix:",
+            "• Redesigned chat screens with WhatsApp-style bubbles, avatars, double ticks, wallpaper, and rounded pill composer.",
+            "• Dynamic circular Mic / Send button switches automatically as you type.",
+            "• Dedicated 48dp Play/Pause button on every voice note (including legacy audio_id vault notes).",
+            "• Tapping a message no longer accidentally opens Options; use Long-Press, 3-dot More button, or TalkBack Actions.",
+            "Version 4.6.1 (Build 97) — Bug Scan & Fixes:",
             "• Fixed native WebRTC PeerConnection disposal leak when participants leave a group call.",
             "• Fixed deprecated AudioAttributes notification usage constant (zero compiler warnings).",
             "• Fixed Web Client playback for AAC/M4A voice notes sent from Kotlin Android v4.4.1+.",

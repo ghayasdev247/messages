@@ -645,6 +645,26 @@ class MessengerViewModel(application: Application) : AndroidViewModel(applicatio
         announceOnMain("Voice recording cancelled.")
     }
 
+    fun togglePlayVoiceMessage(message: ChatMessage) {
+        if (message.audio.isNotBlank()) {
+            voiceManager.togglePlayBase64(message.id, message.audio)
+            return
+        }
+        if (message.audioId.isNotBlank()) {
+            announceOnMain("Loading voice note...")
+            viewModelScope.launch {
+                val b64 = firebase.fetchVaultAudio(message.audioId)
+                if (!b64.isNullOrBlank()) {
+                    voiceManager.togglePlayBase64(message.id.ifBlank { message.audioId }, b64)
+                } else {
+                    announceOnMain("Voice note audio could not be loaded.")
+                }
+            }
+        } else {
+            announceOnMain("Voice note audio data is unavailable.")
+        }
+    }
+
     fun createGroup(name: String, description: String) {
         val cleanName = name.trim()
         if (cleanName.isBlank()) {

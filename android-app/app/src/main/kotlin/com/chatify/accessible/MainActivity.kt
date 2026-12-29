@@ -210,7 +210,7 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                     )
                 },
                 onCancelRecording = viewModel::cancelVoiceRecording,
-                onTogglePlayVoice = { msg -> viewModel.voiceManager.togglePlayBase64(msg.id, msg.audio) },
+                onTogglePlayVoice = { msg -> viewModel.togglePlayVoiceMessage(msg) },
                 onSeekVoice = viewModel.voiceManager::seekTo,
                 onJumpVoice = viewModel.voiceManager::jumpBy,
                 onReactMessage = { msg, emoji -> viewModel.reactToMessage(FirebaseKeys.chatPath(state.currentUsername, peer), msg, emoji) },
@@ -238,7 +238,7 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                     )
                 },
                 onCancelRecording = viewModel::cancelVoiceRecording,
-                onTogglePlayVoice = { msg -> viewModel.voiceManager.togglePlayBase64(msg.id, msg.audio) },
+                onTogglePlayVoice = { msg -> viewModel.togglePlayVoiceMessage(msg) },
                 onSeekVoice = viewModel.voiceManager::seekTo,
                 onJumpVoice = viewModel.voiceManager::jumpBy,
                 onReactMessage = { msg, emoji -> viewModel.reactToMessage(FirebaseKeys.groupMessagesPath(group.id), msg, emoji) },
@@ -268,7 +268,7 @@ private fun AccessibleMessengerRoot(viewModel: MessengerViewModel) {
                 onStartRecording = { ensureAudioPermission { viewModel.startVoiceRecording() } },
                 onStopAndSendPublicVoice = { viewModel.stopAndSendVoiceNote(targetPath = "data/public_feed") },
                 onCancelRecording = viewModel::cancelVoiceRecording,
-                onTogglePlayVoice = { msg -> viewModel.voiceManager.togglePlayBase64(msg.id, msg.audio) },
+                onTogglePlayVoice = { msg -> viewModel.togglePlayVoiceMessage(msg) },
                 onSeekVoice = viewModel.voiceManager::seekTo,
                 onJumpVoice = viewModel.voiceManager::jumpBy,
                 onReactPublicMessage = { msg, emoji -> viewModel.reactToMessage("data/public_feed", msg, emoji) },
