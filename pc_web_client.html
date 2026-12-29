@@ -364,8 +364,8 @@
     return (name || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
   }
   function chatRoomId(a, b) {
-    const u1 = (a || "").trim().toLowerCase();
-    const u2 = (b || "").trim().toLowerCase();
+    const u1 = cleanKey(a);
+    const u2 = cleanKey(b);
     return u1 < u2 ? `${u1}_${u2}` : `${u2}_${u1}`;
   }
   function chatPath(a, b) {

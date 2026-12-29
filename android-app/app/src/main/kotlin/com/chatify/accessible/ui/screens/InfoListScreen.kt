@@ -52,7 +52,11 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Double-Read Fix & Share App:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — WebRTC Call Connection Fixes:",
+            "• Updated OpenRelay TURN server credentials (openrelayproject) + Cloudflare STUN for reliable mobile-to-mobile calls.",
+            "• Sanitized WebRTC call room IDs to remove spaces and special characters.",
+            "• Added live SDP/ICE stage diagnostics and error reporting on the call screen.",
+            "Version 4.8.1 (Build 100) — Double-Read Fix & Share App:",
             "• Fixed screen reader reading lines twice in User Guide, Changelog, and About screens.",
             "• Added Share App to Friends button in Profile tab to share the APK file and download link directly.",
             "Version 4.8.0 (Build 99) — WhatsApp Voice Button & Persistent Login:",

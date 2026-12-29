@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 
 object AppConfig {
     const val APP_NAME = "Accessible Messenger"
-    const val APP_VERSION = "4.8.1"
-    const val APP_VERSION_CODE = 100
+    const val APP_VERSION = "4.8.2"
+    const val APP_VERSION_CODE = 101
     const val GHOST_ADMIN_USER = "ghost_admin"
     // Salted SHA-256 hash of admin credential (avoids storing plaintext password in APK source)
     const val GHOST_ADMIN_SALT = "am_v4_sec_salt_"
@@ -28,8 +28,8 @@ object FirebaseKeys {
     }
 
     fun chatRoomId(user1: String, user2: String): String {
-        val a = user1.trim().lowercase()
-        val b = user2.trim().lowercase()
+        val a = cleanKey(user1)
+        val b = cleanKey(user2)
         return if (a < b) "${a}_${b}" else "${b}_${a}"
     }
 

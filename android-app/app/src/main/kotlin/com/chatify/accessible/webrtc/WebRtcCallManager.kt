@@ -109,18 +109,23 @@ class WebRtcCallManager(
             PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
             PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer(),
             PeerConnection.IceServer.builder("stun:stun2.l.google.com:19302").createIceServer(),
+            PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
             PeerConnection.IceServer.builder("stun:stun.relay.metered.ca:80").createIceServer(),
             PeerConnection.IceServer.builder("turn:openrelay.metered.ca:80")
-                .setUsername("openrelay")
-                .setPassword("openrelay")
+                .setUsername("openrelayproject")
+                .setPassword("openrelayproject")
                 .createIceServer(),
             PeerConnection.IceServer.builder("turn:openrelay.metered.ca:443")
-                .setUsername("openrelay")
-                .setPassword("openrelay")
+                .setUsername("openrelayproject")
+                .setPassword("openrelayproject")
                 .createIceServer(),
             PeerConnection.IceServer.builder("turn:openrelay.metered.ca:443?transport=tcp")
-                .setUsername("openrelay")
-                .setPassword("openrelay")
+                .setUsername("openrelayproject")
+                .setPassword("openrelayproject")
+                .createIceServer(),
+            PeerConnection.IceServer.builder("turns:openrelay.metered.ca:443?transport=tcp")
+                .setUsername("openrelayproject")
+                .setPassword("openrelayproject")
                 .createIceServer()
         )
     }
@@ -168,6 +173,12 @@ class WebRtcCallManager(
                 override fun onIceConnectionChange(state: PeerConnection.IceConnectionState?) {
                     Log.d(tag, "ICE_STATE=$state")
                     when (state) {
+                        PeerConnection.IceConnectionState.CHECKING -> {
+                            _callState.value = _callState.value.copy(
+                                phase = CallPhase.CONNECTING,
+                                statusText = "Connecting audio with $peerName..."
+                            )
+                        }
                         PeerConnection.IceConnectionState.CONNECTED,
                         PeerConnection.IceConnectionState.COMPLETED -> {
                             _callState.value = _callState.value.copy(
@@ -177,7 +188,12 @@ class WebRtcCallManager(
                             startDurationTimer()
                             onAnnounce("Call connected with $peerName.")
                         }
-                        PeerConnection.IceConnectionState.FAILED,
+                        PeerConnection.IceConnectionState.FAILED -> {
+                            _callState.value = _callState.value.copy(
+                                statusText = "Connection failed (NAT/TURN). Trying again..."
+                            )
+                            onAnnounce("Call connection failed. Please check internet connection.")
+                        }
                         PeerConnection.IceConnectionState.DISCONNECTED -> {
                             _callState.value = _callState.value.copy(
                                 statusText = "Connection unstable ($state)"
@@ -262,6 +278,7 @@ class WebRtcCallManager(
                 desc ?: return
                 pc.setLocalDescription(object : SimpleSdpObserver() {
                     override fun onSetSuccess() {
+                        _callState.value = _callState.value.copy(statusText = "Ringing (Offer sent)...")
                         scope.launch {
                             firebase.sendWebRtcOffer(
                                 roomId,
@@ -274,7 +291,15 @@ class WebRtcCallManager(
                             )
                         }
                     }
+                    override fun onSetFailure(error: String?) {
+                        Log.e(tag, "setLocalDescription(offer) failed: $error")
+                        _callState.value = _callState.value.copy(statusText = "Offer error: $error")
+                    }
                 }, desc)
+            }
+            override fun onCreateFailure(error: String?) {
+                Log.e(tag, "createOffer failed: $error")
+                _callState.value = _callState.value.copy(statusText = "Create offer failed: $error")
             }
         }, constraints)
     }
@@ -365,11 +390,13 @@ class WebRtcCallManager(
             override fun onSetSuccess() {
                 hasRemoteDescription = true
                 drainCandidateQueue(pc)
+                _callState.value = _callState.value.copy(statusText = "Answering call...")
                 pc.createAnswer(object : SimpleSdpObserver() {
                     override fun onCreateSuccess(desc: SessionDescription?) {
                         desc ?: return
                         pc.setLocalDescription(object : SimpleSdpObserver() {
                             override fun onSetSuccess() {
+                                _callState.value = _callState.value.copy(statusText = "Connecting audio...")
                                 scope.launch {
                                     firebase.sendWebRtcAnswer(
                                         roomId,
@@ -382,9 +409,21 @@ class WebRtcCallManager(
                                     )
                                 }
                             }
+                            override fun onSetFailure(error: String?) {
+                                Log.e(tag, "setLocalDescription(answer) failed: $error")
+                                _callState.value = _callState.value.copy(statusText = "Answer error: $error")
+                            }
                         }, desc)
                     }
+                    override fun onCreateFailure(error: String?) {
+                        Log.e(tag, "createAnswer failed: $error")
+                        _callState.value = _callState.value.copy(statusText = "Create answer failed: $error")
+                    }
                 }, MediaConstraints())
+            }
+            override fun onSetFailure(error: String?) {
+                Log.e(tag, "setRemoteDescription(offer) failed: $error")
+                _callState.value = _callState.value.copy(statusText = "Remote offer error: $error")
             }
         }, remoteDesc)
     }
