@@ -50,6 +50,34 @@ object IceServerProvider {
             return@withContext cached
         }
 
+        val turnUser = BuildConfig.METERED_TURN_USERNAME.trim()
+        val turnPass = BuildConfig.METERED_TURN_PASSWORD.trim()
+        if (turnUser.isNotBlank() && turnPass.isNotBlank()) {
+            val staticServers = mutableListOf<PeerConnection.IceServer>()
+            staticServers.addAll(baseStunServers())
+            staticServers.add(PeerConnection.IceServer.builder("stun:stun.relay.metered.ca:80").createIceServer())
+            staticServers.add(
+                PeerConnection.IceServer.builder("turn:global.relay.metered.ca:80")
+                    .setUsername(turnUser).setPassword(turnPass).createIceServer()
+            )
+            staticServers.add(
+                PeerConnection.IceServer.builder("turn:global.relay.metered.ca:80?transport=tcp")
+                    .setUsername(turnUser).setPassword(turnPass).createIceServer()
+            )
+            staticServers.add(
+                PeerConnection.IceServer.builder("turn:global.relay.metered.ca:443")
+                    .setUsername(turnUser).setPassword(turnPass).createIceServer()
+            )
+            staticServers.add(
+                PeerConnection.IceServer.builder("turns:global.relay.metered.ca:443?transport=tcp")
+                    .setUsername(turnUser).setPassword(turnPass).createIceServer()
+            )
+            Log.d(TAG, "Loaded ${staticServers.size} ICE servers (live Metered global relay).")
+            cachedServers = staticServers
+            cacheTimestampMs = now
+            return@withContext staticServers
+        }
+
         val domain = BuildConfig.METERED_DOMAIN.trim()
             .removePrefix("https://")
             .removePrefix("http://")

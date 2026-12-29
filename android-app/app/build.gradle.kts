@@ -12,6 +12,8 @@ val localProps = Properties().apply {
 }
 val meteredDomain = localProps.getProperty("METERED_DOMAIN", "").trim().replace("\"", "\\\"")
 val meteredApiKey = localProps.getProperty("METERED_API_KEY", "").trim().replace("\"", "\\\"")
+val meteredTurnUser = localProps.getProperty("METERED_TURN_USERNAME", "").trim().replace("\"", "\\\"")
+val meteredTurnPass = localProps.getProperty("METERED_TURN_PASSWORD", "").trim().replace("\"", "\\\"")
 
 android {
   namespace = "com.chatify.accessible"
@@ -21,10 +23,12 @@ android {
     applicationId = "com.chatify.accessible"
     minSdk = 24
     targetSdk = 36
-    versionCode = 102
-    versionName = "4.9.0"
+    versionCode = 103
+    versionName = "4.9.1"
     buildConfigField("String", "METERED_DOMAIN", "\"$meteredDomain\"")
     buildConfigField("String", "METERED_API_KEY", "\"$meteredApiKey\"")
+    buildConfigField("String", "METERED_TURN_USERNAME", "\"$meteredTurnUser\"")
+    buildConfigField("String", "METERED_TURN_PASSWORD", "\"$meteredTurnPass\"")
   }
 
   buildTypes {

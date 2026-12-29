@@ -52,7 +52,9 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Live Metered TURN & Deadlock Fix:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Live Metered Global TURN Relay:",
+            "• Enabled live global.relay.metered.ca (ports 80/443 UDP/TCP/TLS) for reliable Android-to-Android mobile data calls.",
+            "Version 4.9.0 (Build 102) — Live Metered TURN & Deadlock Fix:",
             "• Removed defunct openrelay.metered.ca (192.0.2.1 dummy IP) and added IceServerProvider for live Metered.ca TURN credentials via local.properties.",
             "• Fixed WebRTC mesh deadlock risk by releasing lock before closing/disposing PeerConnections.",
             "• Web client now fetches live Metered TURN servers and announces ICE failed/disconnected states to screen readers.",
