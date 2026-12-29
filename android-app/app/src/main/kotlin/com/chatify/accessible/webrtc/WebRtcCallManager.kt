@@ -104,31 +104,17 @@ class WebRtcCallManager(
             .createPeerConnectionFactory()
     }
 
-    private fun buildIceServers(): List<PeerConnection.IceServer> {
+    private fun fallbackStunServers(): List<PeerConnection.IceServer> {
         return listOf(
             PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
             PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer(),
             PeerConnection.IceServer.builder("stun:stun2.l.google.com:19302").createIceServer(),
-            PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
-            PeerConnection.IceServer.builder("stun:stun.relay.metered.ca:80").createIceServer(),
-            PeerConnection.IceServer.builder("turn:openrelay.metered.ca:80")
-                .setUsername("openrelayproject")
-                .setPassword("openrelayproject")
-                .createIceServer(),
-            PeerConnection.IceServer.builder("turn:openrelay.metered.ca:443")
-                .setUsername("openrelayproject")
-                .setPassword("openrelayproject")
-                .createIceServer(),
-            PeerConnection.IceServer.builder("turn:openrelay.metered.ca:443?transport=tcp")
-                .setUsername("openrelayproject")
-                .setPassword("openrelayproject")
-                .createIceServer(),
-            PeerConnection.IceServer.builder("turns:openrelay.metered.ca:443?transport=tcp")
-                .setUsername("openrelayproject")
-                .setPassword("openrelayproject")
-                .createIceServer()
+            PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer()
         )
     }
+
+    @Volatile
+    private var resolvedIceServers: List<PeerConnection.IceServer>? = null
 
     fun startSession(
         roomId: String,
@@ -160,7 +146,29 @@ class WebRtcCallManager(
 
         try {
             ensureFactory()
-            val rtcConfig = PeerConnection.RTCConfiguration(buildIceServers()).apply {
+            scope.launch {
+                val iceServers = runCatching { IceServerProvider.getIceServers() }
+                    .getOrDefault(fallbackStunServers())
+                resolvedIceServers = iceServers
+                setupSinglePeerConnection(iceServers, roomId, myUsername, peerName, isCaller)
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Failed to start WebRTC session", e)
+            onAnnounce("Failed to initialize voice call: ${e.message}")
+            endCall(notifyUser = false)
+        }
+    }
+
+    private fun setupSinglePeerConnection(
+        iceServers: List<PeerConnection.IceServer>,
+        roomId: String,
+        myUsername: String,
+        peerName: String,
+        isCaller: Boolean
+    ) {
+        if (_callState.value.phase == CallPhase.IDLE || _callState.value.phase == CallPhase.ENDED) return
+        try {
+            val rtcConfig = PeerConnection.RTCConfiguration(iceServers).apply {
                 sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
                 continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
             }
@@ -484,6 +492,8 @@ class WebRtcCallManager(
             onAnnounce("Joined group voice call in $groupName.")
 
             signalingJob = scope.launch {
+                resolvedIceServers = runCatching { IceServerProvider.getIceServers() }
+                    .getOrDefault(fallbackStunServers())
                 firebase.registerGroupCallRoom(roomId, groupId, groupName, myUsername)
                 var lastPingAt = System.currentTimeMillis()
                 while (isActive && _callState.value.phase != CallPhase.IDLE && _callState.value.phase != CallPhase.ENDED) {
@@ -504,16 +514,18 @@ class WebRtcCallManager(
                     )
 
                     val activeKeys = activeNames.map { FirebaseKeys.cleanKey(it) }.toSet()
-                    // Remove departed peers
-                    val departed = synchronized(meshPeers) { meshPeers.keys.filter { it !in activeKeys } }
-                    departed.forEach { dk ->
-                        synchronized(meshPeers) {
-                            val pc = meshPeers.remove(dk)
-                            runCatching { pc?.close() }
-                            runCatching { pc?.dispose() }
+                    // Remove departed peers WITHOUT holding lock during close/dispose (prevents deadlock)
+                    val departedPcs = synchronized(meshPeers) {
+                        val toRemove = meshPeers.keys.filter { it !in activeKeys }
+                        toRemove.mapNotNull { dk ->
                             meshCandidateQueues.remove(dk)
                             meshHasRemoteDesc.remove(dk)
+                            meshPeers.remove(dk)
                         }
+                    }
+                    departedPcs.forEach { pc ->
+                        runCatching { pc.close() }
+                        runCatching { pc.dispose() }
                     }
 
                     // Connect to newly discovered peers (deterministic offerer: lower key creates offer)
@@ -639,7 +651,7 @@ class WebRtcCallManager(
         myKey: String,
         peerKey: String
     ): PeerConnection? {
-        val rtcConfig = PeerConnection.RTCConfiguration(buildIceServers()).apply {
+        val rtcConfig = PeerConnection.RTCConfiguration(resolvedIceServers ?: fallbackStunServers()).apply {
             sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
             continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
         }
@@ -731,12 +743,14 @@ class WebRtcCallManager(
         timerJob?.cancel()
         timerJob = null
 
-        synchronized(meshPeers) {
-            meshPeers.values.forEach { pc ->
-                runCatching { pc.close() }
-                runCatching { pc.dispose() }
-            }
+        val peersToDispose = synchronized(meshPeers) {
+            val copy = meshPeers.values.toList()
             meshPeers.clear()
+            copy
+        }
+        peersToDispose.forEach { pc ->
+            runCatching { pc.close() }
+            runCatching { pc.dispose() }
         }
         synchronized(meshCandidateQueues) { meshCandidateQueues.clear() }
         synchronized(meshHasRemoteDesc) { meshHasRemoteDesc.clear() }

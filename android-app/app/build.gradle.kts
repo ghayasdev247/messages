@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
 }
+
+val localProps = Properties().apply {
+  val f = rootProject.file("local.properties")
+  if (f.exists()) f.inputStream().use { load(it) }
+}
+val meteredDomain = localProps.getProperty("METERED_DOMAIN", "").trim().replace("\"", "\\\"")
+val meteredApiKey = localProps.getProperty("METERED_API_KEY", "").trim().replace("\"", "\\\"")
 
 android {
   namespace = "com.chatify.accessible"
@@ -12,8 +21,10 @@ android {
     applicationId = "com.chatify.accessible"
     minSdk = 24
     targetSdk = 36
-    versionCode = 101
-    versionName = "4.8.2"
+    versionCode = 102
+    versionName = "4.9.0"
+    buildConfigField("String", "METERED_DOMAIN", "\"$meteredDomain\"")
+    buildConfigField("String", "METERED_API_KEY", "\"$meteredApiKey\"")
   }
 
   buildTypes {

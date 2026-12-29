@@ -308,17 +308,40 @@
   const FIREBASE_DB = "https://messages-server-f2a99-default-rtdb.asia-southeast1.firebasedatabase.app";
   const WORKER_URL = "https://messages.vistudio247.workers.dev";
 
-  const RTC_CONFIG = {
-    iceServers: [
-      { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" },
-      { urls: "stun:stun.relay.metered.ca:80" },
-      { urls: "turn:openrelay.metered.ca:80", username: "openrelay", credential: "openrelay" },
-      { urls: "turn:openrelay.metered.ca:443", username: "openrelay", credential: "openrelay" },
-      { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelay", credential: "openrelay" }
-    ]
-  };
+  // Optional Metered.ca TURN credentials (free 500 MB/month at https://www.metered.ca/stun-turn)
+  // Fill in your domain (e.g. "myapp.metered.live") and TURN Credential API Key (NOT Secret Key)
+  const METERED_DOMAIN = "";
+  const METERED_API_KEY = "";
+
+  const BASE_STUN_SERVERS = [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun2.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" }
+  ];
+
+  let cachedIceServers = null;
+  let cachedIceTs = 0;
+
+  async function getIceServers() {
+    if (cachedIceServers && (Date.now() - cachedIceTs < 600000)) return cachedIceServers;
+    const servers = [...BASE_STUN_SERVERS];
+    if (METERED_DOMAIN && METERED_API_KEY) {
+      try {
+        const dom = METERED_DOMAIN.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+        const res = await fetch(`https://${dom}/api/v1/turn/credentials?apiKey=${encodeURIComponent(METERED_API_KEY)}`);
+        if (res.ok) {
+          const turnList = await res.json();
+          if (Array.isArray(turnList)) servers.push(...turnList);
+        }
+      } catch (e) {
+        console.warn("Metered TURN fetch failed:", e);
+      }
+    }
+    cachedIceServers = servers;
+    cachedIceTs = Date.now();
+    return servers;
+  }
 
   let currentUser = { name: "", online: false };
   let activeTab = "home";
@@ -958,7 +981,8 @@
 
     try {
       localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
-      pc = new RTCPeerConnection(RTC_CONFIG);
+      const iceServers = await getIceServers();
+      pc = new RTCPeerConnection({ iceServers });
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
 
       pc.ontrack = ev => {
@@ -989,6 +1013,10 @@
               document.getElementById("call-box-timer").innerText = `${m}:${s}`;
             }, 1000);
           }
+        } else if (st === "failed") {
+          announce("Call connection failed. Configure Metered TURN credentials or check your network.");
+        } else if (st === "disconnected") {
+          announce("Call connection unstable or disconnected.");
         }
       };
 

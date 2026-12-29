@@ -52,7 +52,11 @@ fun InfoListScreen(
         )
         InfoPage.CHANGELOG -> listOf(
             "Version Changelog & Release Notes",
-            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — WebRTC Call Connection Fixes:",
+            "Version ${AppConfig.APP_VERSION} (Build ${AppConfig.APP_VERSION_CODE}) — Live Metered TURN & Deadlock Fix:",
+            "• Removed defunct openrelay.metered.ca (192.0.2.1 dummy IP) and added IceServerProvider for live Metered.ca TURN credentials via local.properties.",
+            "• Fixed WebRTC mesh deadlock risk by releasing lock before closing/disposing PeerConnections.",
+            "• Web client now fetches live Metered TURN servers and announces ICE failed/disconnected states to screen readers.",
+            "Version 4.8.2 (Build 101) — WebRTC Call Connection Fixes:",
             "• Updated OpenRelay TURN server credentials (openrelayproject) + Cloudflare STUN for reliable mobile-to-mobile calls.",
             "• Sanitized WebRTC call room IDs to remove spaces and special characters.",
             "• Added live SDP/ICE stage diagnostics and error reporting on the call screen.",
